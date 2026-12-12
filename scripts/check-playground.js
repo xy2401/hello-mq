@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { evidenceRef, hashLine, loadManifest, normalizeEol, parseStructuredLine, ROOT } from './playground-evidence-lib.js'
+import { evidenceRef, hashLine, isPlaygroundInputPath, loadManifest, normalizeEol, parseStructuredLine, ROOT } from './playground-evidence-lib.js'
+import { evaluatePublishDecision } from './should-publish-playground-evidence.js'
 import { clampReplayStep, moveReplayStep, resolveReplayAction } from '../docs/.vitepress/theme/data/replay-player.js'
 
 const strict = process.argv.includes('--require-evidence')
@@ -11,6 +12,26 @@ assert.equal(manifest.length, 11, 'playground 必须声明 11 个首版场景')
 for (const [product, count] of Object.entries(expected)) {
   assert.equal(manifest.filter((entry) => entry.product === product).length, count, `${product} 场景数错误`)
 }
+
+assert.equal(isPlaygroundInputPath('.env.versions'), true)
+assert.equal(isPlaygroundInputPath('demos/pom.xml'), true)
+assert.equal(isPlaygroundInputPath('demos/kafka/basic/run.sh'), true)
+assert.equal(isPlaygroundInputPath('demos/shared/src/Main.java'), true)
+assert.equal(isPlaygroundInputPath('scripts/playground-evidence-lib.js'), true)
+assert.equal(isPlaygroundInputPath('demos/kafka/basic/replay.json'), false)
+assert.equal(isPlaygroundInputPath('demos/kafka/basic/replay.raw.jsonl'), false)
+assert.equal(isPlaygroundInputPath('demos/kafka/basic/capture.json'), false)
+assert.equal(isPlaygroundInputPath('demos/kafka/basic/producer.out.txt'), false)
+assert.equal(isPlaygroundInputPath('docs/products/kafka/index.md'), false)
+assert.equal(evaluatePublishDecision({ force: true }).publish, true)
+assert.equal(
+  evaluatePublishDecision({ diffProvider: () => ['demos/kafka/basic/replay.json', 'docs/products/kafka/index.md'] }).publish,
+  false,
+)
+assert.equal(
+  evaluatePublishDecision({ diffProvider: () => ['demos/kafka/basic/docker-compose.yml'] }).publish,
+  true,
+)
 
 const parsed = parseStructuredLine('[consumer] timestamp=2026-08-29T00:00:00Z status=failed reason=value with spaces next=ok')
 assert.equal(parsed.fields.reason, 'value with spaces')

@@ -6,6 +6,12 @@ on:
   schedule:
     - cron: '30 3 * * *'
   workflow_dispatch:
+    inputs:
+      force_publish:
+        description: '强制刷新并提交回放证据（即使实验源码与镜像未变）'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   evidence-labs:
@@ -213,6 +219,16 @@ jobs:
           pattern: lab-evidence-*
           path: collected-evidence
           merge-multiple: true
+      - name: evaluate substantive evidence changes
+        shell: bash
+        env:
+          FORCE_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.force_publish == true }}
+        run: |
+          force_arg=()
+          if [ "$FORCE_PUBLISH" = "true" ]; then
+            force_arg+=(--force)
+          fi
+          node scripts/should-publish-playground-evidence.js --output "$RUNNER_TEMP/publish-decision.json" "${force_arg[@]}"
       - name: restore and verify evidence
         shell: bash
         run: |
@@ -223,6 +239,12 @@ jobs:
       - name: commit evidence to main
         shell: bash
         run: |
+          publish="$(jq -r '.publish' "$RUNNER_TEMP/publish-decision.json")"
+          reason="$(jq -r '.reason' "$RUNNER_TEMP/publish-decision.json")"
+          if [ "$publish" != "true" ]; then
+            echo "实时采集与严格校验已通过；${reason}，跳过无实质变更的定时提交。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           find demos/rabbitmq demos/kafka demos/redis-streams -type f \
             \( -name '*.out.txt' -o -name 'capture.json' -o -name 'replay.raw.jsonl' -o -name 'replay.json' \) \
             -print0 | xargs -0 -r git add --

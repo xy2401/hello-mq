@@ -204,12 +204,21 @@ function readAssertions(directory) {
   )
 }
 
-function readImage(product) {
+export function readImage(product) {
   const key = product === 'rabbitmq' ? 'RABBITMQ_IMAGE' : product === 'kafka' ? 'KAFKA_IMAGE' : 'REDIS_IMAGE'
   const env = normalizeEol(fs.readFileSync(path.join(ROOT, '.env.versions'), 'utf8'))
   const value = env.match(new RegExp(`^${key}=(.+)$`, 'm'))?.[1] ?? ''
   const [reference, digest = ''] = value.split('@sha256:')
   return { reference, digest: digest ? `sha256:${digest}` : '' }
+}
+
+const GENERATED_EVIDENCE_RE = /^demos\/(?:rabbitmq|kafka|redis-streams)\/[^/]+\/(?:[^/]+\.out\.txt|capture\.json|replay\.raw\.jsonl|replay\.json)$/
+const PLAYGROUND_INPUT_RE = /^(?:\.env\.versions|demos\/(?:playground-scenarios\.json|pom\.xml|\.env\.example|shared\/|rabbitmq\/|kafka\/|redis-streams\/)|scripts\/(?:collect-playground|normalize-playground-evidence|playground-evidence-lib|check-playground|should-publish-playground-evidence)\.js$)/
+
+export function isPlaygroundInputPath(filePath) {
+  const normalized = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '')
+  if (!normalized || GENERATED_EVIDENCE_RE.test(normalized)) return false
+  return PLAYGROUND_INPUT_RE.test(normalized)
 }
 
 export function normalizeScenario(manifestEntry) {
