@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as catalog } from '../data/replay-evidence.data'
 import type { ReplayAction, ReplayCatalogEntry, ReplayEvent, ReplayNodeState, ReplayProduct, ReplayTrack } from '../data/replay'
-import { clampReplayStep, moveReplayStep, resolveReplayAction } from '../data/replay-player'
+import { clampReplayStep, moveReplayStep, replayLocation, replayShortcut, resolveReplayAction } from '../data/replay-player'
 
 const productLabels = {
   rabbitmq: 'RabbitMQ',
@@ -20,6 +20,7 @@ const step = ref(0)
 const speed = ref(1)
 const playing = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
+let pagePath = ''
 
 const products = computed(() => Object.keys(productLabels) as Array<keyof typeof productLabels>)
 const scenarios = computed(() => catalog.filter((entry) => entry.product === selectedProduct.value))
@@ -61,10 +62,7 @@ function previous() {
 }
 
 function next() {
-  if (step.value >= events.value.length - 1) {
-    stop()
-    return
-  }
+  stop()
   step.value = moveReplayStep(events.value, step.value, 1)
   syncUrl()
 }
@@ -89,7 +87,10 @@ function togglePlay() {
     stop()
     return
   }
-  if (step.value >= events.value.length - 1) step.value = 0
+  if (step.value >= events.value.length - 1) {
+    step.value = 0
+    syncUrl()
+  }
   playing.value = true
   schedule()
 }
@@ -133,48 +134,40 @@ function nodeChanged(node: ReplayNodeState) {
 }
 
 function syncUrl() {
-  if (typeof window === 'undefined') return
-  const params = new URLSearchParams()
-  if (!fixedProduct.value) params.set('product', selectedProduct.value)
+  if (typeof window === 'undefined' || window.location.pathname !== pagePath) return
+  const url = new URL(window.location.href)
+  const params = url.searchParams
+  if (fixedProduct.value) params.delete('product')
+  else params.set('product', selectedProduct.value)
   params.set('scenario', selectedScenario.value)
   if (selectedTrack.value) params.set('track', selectedTrack.value)
+  else params.delete('track')
   if (step.value > 0) params.set('step', String(step.value))
-  window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}${window.location.hash}`)
+  else params.delete('step')
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
 }
 
 function loadUrl() {
   if (typeof window === 'undefined') return
-  const params = new URLSearchParams(window.location.search)
-  const product = fixedProduct.value ?? params.get('product') as ReplayProduct | null
-  const scenarioId = params.get('scenario')
-  const requested = catalog.find((item) => item.product === product && item.id === scenarioId)
-  const fallbackProduct = fixedProduct.value ?? 'rabbitmq'
-  const fallback = catalog.find((item) => item.product === fallbackProduct && item.id === 'basic')
-    ?? catalog.find((item) => item.product === fallbackProduct)
-  const resolved = requested ?? fallback
+  stop()
+  if (window.location.pathname !== pagePath) return
+  const resolved = replayLocation(catalog, new URLSearchParams(window.location.search), fixedProduct.value)
   if (!resolved) return
   selectedProduct.value = resolved.product
-  selectedScenario.value = resolved.id
-  const availableTracks = resolved.scenario?.tracks ?? []
-  const trackId = params.get('track')
-  selectedTrack.value = availableTracks.some((item) => item.id === trackId)
-    ? trackId!
-    : resolved.scenario?.defaultTrack ?? availableTracks[0]?.id ?? ''
-  const requestedStep = Number.parseInt(params.get('step') ?? '0', 10)
-  step.value = Number.isFinite(requestedStep)
-    ? clampReplayStep(availableTracks.find((item) => item.id === selectedTrack.value)?.events ?? [], requestedStep)
-    : 0
-  if (!requested) nextTick(syncUrl)
+  selectedScenario.value = resolved.scenario
+  selectedTrack.value = resolved.track
+  step.value = resolved.step
+  syncUrl()
 }
 
 function onKeydown(keyboardEvent: KeyboardEvent) {
-  if (keyboardEvent.target instanceof HTMLInputElement || keyboardEvent.target instanceof HTMLSelectElement) return
-  if (keyboardEvent.key === 'ArrowLeft') previous()
-  if (keyboardEvent.key === 'ArrowRight') next()
-  if (keyboardEvent.key === ' ') {
-    keyboardEvent.preventDefault()
-    togglePlay()
-  }
+  const action = replayShortcut(keyboardEvent)
+  if (!action || !canPlay.value) return
+  if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')) return
+  keyboardEvent.preventDefault()
+  if (action === 'previous') previous()
+  else if (action === 'next') next()
+  else togglePlay()
 }
 
 watch(speed, () => {
@@ -186,16 +179,15 @@ watch(speed, () => {
 })
 
 onMounted(() => {
+  pagePath = window.location.pathname
   loadUrl()
   window.addEventListener('popstate', loadUrl)
-  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
   stop()
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', loadUrl)
-    window.removeEventListener('keydown', onKeydown)
   }
 })
 </script>
@@ -236,10 +228,13 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else>
-      <div class="mq-playground__controls" aria-label="回放控制">
-        <button type="button" :disabled="step === 0" title="上一步（←）" @click="previous">← 上一步</button>
-        <button type="button" :disabled="!canPlay" title="播放或暂停（空格）" @click="togglePlay">{{ playing ? '暂停' : '播放' }}</button>
-        <button type="button" :disabled="step >= events.length - 1" title="下一步（→）" @click="next">下一步 →</button>
+      <div
+        class="mq-playground__controls" role="group" tabindex="0" aria-label="回放控制"
+        aria-keyshortcuts="ArrowLeft ArrowRight Space" @keydown.self="onKeydown"
+      >
+        <button type="button" :disabled="step === 0" @click="previous">← 上一步</button>
+        <button type="button" :disabled="!canPlay" @click="togglePlay">{{ playing ? '暂停' : '播放' }}</button>
+        <button type="button" :disabled="step >= events.length - 1" @click="next">下一步 →</button>
         <button type="button" :disabled="step === 0 && selectedTrack === scenario.defaultTrack" @click="reset">重置</button>
         <label>速度
           <select v-model.number="speed">
@@ -249,6 +244,7 @@ onBeforeUnmount(() => {
           </select>
         </label>
         <span>{{ step + 1 }} / {{ events.length }}</span>
+        <small>聚焦控制栏后，用 ← → 单步回放，空格播放或暂停。</small>
       </div>
 
       <div class="mq-playground__topology" aria-label="当前拓扑状态">
@@ -322,7 +318,7 @@ onBeforeUnmount(() => {
 .mq-playground select { padding: 4px 24px 4px 8px; }
 .mq-playground button { padding: 4px 10px; cursor: pointer; }
 .mq-playground button:disabled { cursor: not-allowed; opacity: .42; }
-.mq-playground button:focus-visible, .mq-playground select:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+.mq-playground__controls:focus-visible, .mq-playground button:focus-visible, .mq-playground select:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .mq-playground__scenarios { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .mq-playground__scenarios > span { margin-right: 2px; color: var(--vp-c-text-2); }
 .mq-playground__scenarios button.current { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); color: var(--vp-c-brand-1); font-weight: 600; }

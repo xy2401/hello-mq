@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { evidenceRef, hashLine, isPlaygroundInputPath, loadManifest, normalizeEol, parseStructuredLine, ROOT } from './playground-evidence-lib.js'
 import { evaluatePublishDecision } from './should-publish-playground-evidence.js'
-import { clampReplayStep, moveReplayStep, resolveReplayAction } from '../docs/.vitepress/theme/data/replay-player.js'
+import { clampReplayStep, moveReplayStep, replayLocation, replayShortcut, resolveReplayAction } from '../docs/.vitepress/theme/data/replay-player.js'
 
 const strict = process.argv.includes('--require-evidence')
 const manifest = loadManifest()
@@ -42,6 +42,41 @@ const playerEvents = [{ sequence: 0 }, { sequence: 1 }, { sequence: 2 }]
 assert.equal(moveReplayStep(playerEvents, 0, 1), 1, '前进失败')
 assert.equal(moveReplayStep(playerEvents, 0, -1), 0, '回退下界失败')
 assert.equal(clampReplayStep(playerEvents, 99), 2, '跳转上界失败')
+const controls = {}
+const key = (key, overrides = {}) => replayShortcut({ key, target: controls, currentTarget: controls, ...overrides })
+assert.equal(key(' '), 'toggle')
+assert.equal(key('ArrowLeft'), 'previous')
+assert.equal(key('ArrowRight'), 'next')
+for (const keyName of [' ', 'ArrowLeft', 'ArrowRight']) {
+  for (const tagName of ['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'DIALOG']) {
+    assert.equal(key(keyName, { target: { tagName } }), undefined, `保留 ${tagName} 的键盘操作`)
+  }
+  for (const modifier of ['defaultPrevented', 'altKey', 'ctrlKey', 'shiftKey', 'metaKey', 'isComposing']) {
+    assert.equal(key(keyName, { [modifier]: true }), undefined, modifier)
+  }
+}
+assert.equal(key(' ', { repeat: true }), undefined)
+assert.equal(key('Enter'), undefined)
+const playerSource = fs.readFileSync(path.join(ROOT, 'docs/.vitepress/theme/components/MqPlayground.vue'), 'utf8')
+assert.doesNotMatch(playerSource, /window\.addEventListener\(['"]keydown/)
+assert.match(playerSource, /class="mq-playground__controls"[^>]*tabindex="0"[^>]*@keydown\.self=/)
+for (const product of Object.keys(expected)) {
+  const basic = replayLocation(manifest, new URLSearchParams({ product }))
+  assert.equal(basic.product, product)
+  assert.equal(basic.scenario, 'basic')
+  assert.deepEqual(replayLocation(manifest, new URLSearchParams({ product, scenario: 'invalid' })), basic)
+  assert.deepEqual(replayLocation(manifest, new URLSearchParams('product=invalid'), product), basic)
+}
+const mockTrack = { id: 'observed', events: playerEvents }
+const location = query => replayLocation([{
+  product: 'kafka', id: 'basic',
+  scenario: { defaultTrack: 'observed', tracks: [{ id: 'alternative', events: playerEvents }, mockTrack] },
+}], new URLSearchParams('product=kafka&scenario=basic&' + query))
+assert.equal(location('step=1').track, 'observed')
+assert.equal(location('track=alternative&step=1').track, 'alternative')
+assert.equal(location('track=unknown&step=99').step, 2)
+assert.equal(location('step=2err').step, 0)
+assert.equal(location('step=-8').step, 0)
 assert.deepEqual(
   resolveReplayAction([{ id: 'recovery', events: playerEvents }], { targetTrack: 'recovery', targetStep: 1 }),
   { track: 'recovery', step: 1 },
