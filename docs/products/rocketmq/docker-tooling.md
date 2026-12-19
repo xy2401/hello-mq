@@ -1,3 +1,3 @@
-# Docker 验证证据
+# Docker 验证
 
 <DockerTooling product="rocketmq" />

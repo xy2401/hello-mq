@@ -37,7 +37,8 @@ bash demos/rabbitmq/basic/run.sh    # 启动 RabbitMQ、发 3 条、收 3 条、
 ## 静态检查
 
 ```bash
-npm run check           # check-project + docs:build
+npm run check:project   # 检查链接、导航、产品分卷、实验编排和脚本
+npm run check           # 还会检查版本、安装、Docker 目录和回放证据，并构建文档站
 ```
 
 ## 资源与安全提示

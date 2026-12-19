@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq nats/cli-tools：nats:2.11.5 官方镜像是 distroless，仅含 /nats-server 单一二进制，
+# hello-mq nats/docker：nats:2.11.5 官方镜像是 distroless，仅含 /nats-server 单一二进制，
 # 无 shell、无任何收发 CLI（nats CLI 由 nats-io/natscli 独立发行）。本实验如实记录这一缺口：
 # 三段：bin 盘点（--version/--help 直执唯一二进制）→ 宿主机监控端点体检（healthz/varz/connz/subsz）
 # → produce/consume 无自带 CLI，缺口落 gap.out.txt（收发需外部客户端，Java 实验见 core-pubsub）。
@@ -22,16 +22,16 @@ done
 # 故直接执行唯一二进制盘点版本与能力。
 {
   echo "# nats:2.11.5 官方镜像为 distroless：文件系统仅含 /nats-server 单一二进制（无 shell、无其他 CLI），故无 bin 目录可列"
-  echo "[cli-tools] \$ compose exec nats /nats-server --version"
+  echo "[docker] \$ compose exec nats /nats-server --version"
 } > "$LAB_DIR/bin-list.out.txt"
 compose exec -T nats /nats-server --version >> "$LAB_DIR/bin-list.out.txt" 2>&1
-echo "[cli-tools] \$ compose exec nats /nats-server --help" >> "$LAB_DIR/bin-list.out.txt"
+echo "[docker] \$ compose exec nats /nats-server --help" >> "$LAB_DIR/bin-list.out.txt"
 compose exec -T nats /nats-server --help >> "$LAB_DIR/bin-list.out.txt" 2>&1
 
 # status：宿主机直连监控端口，四个端点分开落文件便于 jq 断言。
 curl_step() {
   local out="$1" path="$2"
-  echo "[cli-tools] \$ curl -fsS $MON$path" > "$LAB_DIR/$out"
+  echo "[docker] \$ curl -fsS $MON$path" > "$LAB_DIR/$out"
   curl -fsS "$MON$path" >> "$LAB_DIR/$out"
   echo >> "$LAB_DIR/$out"
 }
@@ -44,7 +44,7 @@ curl_step subsz.out.txt /subsz
 {
   echo "# 缺口记录：nats 官方镜像不含 nats CLI（由 nats-io/natscli 独立发行），distroless 镜像连 shell 都没有，"
   echo "# 纯镜像自带命令无法收发消息；收发需外部客户端（Java 实验见 demos/nats/core-pubsub）。"
-  echo "[cli-tools] \$ compose exec nats nats --version   # 尝试在容器内寻找自带 CLI，预期失败"
+  echo "[docker] \$ compose exec nats nats --version   # 尝试在容器内寻找自带 CLI，预期失败"
   compose exec -T nats nats --version 2>&1 || echo "exit=$?（预期失败：镜像不含 nats 二进制）"
 } > "$LAB_DIR/gap.out.txt"
 

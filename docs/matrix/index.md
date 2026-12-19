@@ -1,8 +1,8 @@
-# ⚖️ 对比矩阵 {#横向矩阵总览}
+# ⚖️ 对比矩阵
 
 > 本页结论：横向矩阵只回答「在什么条件下各产品如何实现某项能力」，不回答「谁更好」。每个单元格 = 五级标记 + 一句结论 + 详情链接；所有结论核对日期 checkedAt: 2026-08-19。
 
-本章节对八个产品做同维度横向比较：四个 P0——**RabbitMQ、Kafka、RocketMQ、Pulsar**，两个 P1——**Redis Streams、NATS（Core + JetStream）**，两个 P2——**ActiveMQ Artemis**（分卷与实验编排已就绪，快照未采集，矩阵单元格以官方文档为依据）与 **ActiveMQ Classic**（3 个实验快照已采集，矩阵单元格以实验快照与官方文档为依据）。阅读前建议先看对应产品分卷的[总览](/products/rabbitmq/)与[核心概念映射](/products/rabbitmq/concepts)，矩阵不重复讲解概念本身。
+本章按相同维度比较[八个产品](/products/)。需要了解某个产品时，先阅读该分卷的总览和核心概念映射。ActiveMQ Artemis 的 Java 实验尚无快照，相关结论依据官方文档。
 
 ## 矩阵阅读方法
 
@@ -39,7 +39,7 @@
 
 判定顺序：先看能力由谁实现（Broker → 客户端 → 业务代码），再看是否需要额外组件或配置组合。禁止只打勾或打叉：每个 ✅ 后面都必须跟着前置条件。
 
-## 编写原则（对应 spec §8.1）
+## 编写原则
 
 | 原则 | 本章节的落实方式 |
 | :--- | :--- |
@@ -128,7 +128,7 @@
   ]"
 />
 
-## 术语映射矩阵（spec §8.2 矩阵之一）
+## 术语映射矩阵
 
 同一概念在不同产品中的名字与边界不同，比较前先对齐术语：
 
@@ -154,24 +154,6 @@
 | **延迟消息** | RocketMQ 指原生指定投递时间戳的消息类型；RabbitMQ 只有 TTL+DLX「过期后转发」的近似模式；Kafka/Pulsar 无内置，需业务自建。详见[延迟/定时消息](/matrix/delayed-messages)。 |
 | **回放** | 指保留期内按位点重读历史（日志语义），不等于消费失败后的「重投递」（redelivery）。详见[回放与保留](/matrix/replay-retention)。 |
 
-## 十一张矩阵与页面映射（spec §8.2）
-
-| spec 矩阵 | 所在页面 |
-| :--- | :--- |
-| 1. 术语映射矩阵 | 本页 |
-| 2. 消息模型矩阵 | [投递语义](/matrix/delivery-semantics) |
-| 3. 路由矩阵 | [投递语义](/matrix/delivery-semantics) |
-| 4. 确认与投递矩阵 | [投递语义](/matrix/delivery-semantics) |
-| 7. 事务矩阵 | [投递语义](/matrix/delivery-semantics) |
-| 5. 顺序与回放矩阵（顺序部分） | [顺序](/matrix/ordering) |
-| 5. 顺序与回放矩阵（回放部分）+ 8. 存储与保留矩阵 | [回放与保留](/matrix/replay-retention) |
-| 6. 重试/延迟/DLQ 矩阵（重试与 DLQ） | [重试与 DLQ](/matrix/retry-dlq) |
-| 6. 重试/延迟/DLQ 矩阵（延迟） | [延迟/定时消息](/matrix/delayed-messages) |
-| 9. 高可用与扩展矩阵 | [存储与高可用、扩展与并行](/matrix/storage-ha-scaling) |
-| 10. 运维矩阵（安全能力部分） | [安全](/matrix/security) |
-| 10. 运维矩阵（工具/指标/Schema 部分） | [运维观测](/matrix/operations) |
-| 11. 选型矩阵 | [选型指南](/matrix/selection-guide) |
-
 ## 本章页面
 
 - [投递语义](/matrix/delivery-semantics)：确认、重投、去重、三级语义与事务边界
@@ -183,4 +165,5 @@
 - [安全](/matrix/security)：传输/静态加密、认证、授权与审计
 - [运维观测](/matrix/operations)：管理工具、指标导出、积压观测与 Schema 生态
 - [自带 CLI](/matrix/cli-tools)：镜像自带命令的 bin 规模、状态、建队列与收发闭环对照
+- [Docker 验证证据](/matrix/docker-tools)列出每个产品的命令、输出和断言入口
 - [选型指南](/matrix/selection-guide)：输入维度 → 候选与权衡，没有万能冠军

@@ -60,7 +60,7 @@ flowchart LR
 
 - `nats core-pubsub`（L1）：无订阅者发布的 3 条消息丢失；先订阅再发布则 3 发 3 收——实证 Core NATS 的易失语义。
 - `nats jetstream-replay`（L2）：Durable Consumer 消费后，第二个 Consumer 从头回放同批消息，幂等表拦截全部重复；ACK 不删除 Stream 消息。
-- `nats cli-tools`：distroless 镜像仅 `/nats-server` 单一二进制，无自带收发 CLI（缺口记录在 gap.out.txt）；状态靠宿主机 8222 监控端点体检（见 [运维与观测](/products/nats/operations)）。
+- `nats docker`：distroless 镜像仅 `/nats-server` 单一二进制，无自带收发 CLI（缺口记录在 gap.out.txt）；状态靠宿主机 8222 监控端点体检（见 [运维与观测](/products/nats/operations)）。
 
 ```bash
 bash demos/nats/core-pubsub/run.sh
@@ -78,4 +78,4 @@ bash demos/nats/docker/run.sh
 
 ## 实验入口与范围
 
-本产品没有独立浏览器回放工作台；按快速开始页在本机复现场景。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+可按[快速开始](./quick-start)在本机复现实验，或查看 [Docker 验证](./docker-tooling)中的镜像、命令及执行结果。

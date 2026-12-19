@@ -8,7 +8,7 @@
           <span class="status-pulse"></span>
           {{ statusLabel }}
         </span>
-        <span v-if="meta.capturedAt" class="dt-meta-time">
+        <span v-if="formattedCaptureTime" class="dt-meta-time">
           🕒 快照采集: {{ formattedCaptureTime }}
         </span>
       </div>
@@ -38,31 +38,19 @@
       </div>
 
       <!-- Compact Command Lines -->
-      <div
-        v-if="entry.buildCommand || entry.runCommand || entry.queryCommand || entry.connectCommand"
-        class="dt-cmd-rows"
-      >
-        <div v-if="entry.buildCommand" class="dt-cmd-row">
+      <div v-if="commands.build || commands.run" class="dt-cmd-rows">
+        <div v-if="commands.build" class="dt-cmd-row">
           <span class="dt-cmd-tag">🔨 构建/检查</span>
-          <code class="dt-cmd-text" :title="entry.buildCommand">{{ entry.buildCommand }}</code>
-          <button class="dt-mini-copy" @click="copyText(entry.buildCommand, 'build')">
+          <code class="dt-cmd-text" :title="commands.build">{{ commands.build }}</code>
+          <button class="dt-mini-copy" @click="copyText(commands.build, 'build')">
             {{ copiedTarget === 'build' ? '已复制 ✓' : '复制' }}
           </button>
         </div>
 
-        <div
-          v-if="entry.runCommand || entry.queryCommand || entry.connectCommand"
-          class="dt-cmd-row"
-        >
+        <div v-if="commands.run" class="dt-cmd-row">
           <span class="dt-cmd-tag">🚀 运行/交互</span>
-          <code
-            class="dt-cmd-text"
-            :title="entry.runCommand || entry.queryCommand || entry.connectCommand"
-          >{{ entry.runCommand || entry.queryCommand || entry.connectCommand }}</code>
-          <button
-            class="dt-mini-copy"
-            @click="copyText(entry.runCommand || entry.queryCommand || entry.connectCommand, 'run')"
-          >
+          <code class="dt-cmd-text" :title="commands.run">{{ commands.run }}</code>
+          <button class="dt-mini-copy" @click="copyText(commands.run, 'run')">
             {{ copiedTarget === 'run' ? '已复制 ✓' : '复制' }}
           </button>
         </div>
@@ -191,12 +179,12 @@
               <span class="dt-audit-badge">{{ meta.status || 'documented' }}</span>
             </div>
 
-            <div class="dt-audit-card" :class="{ pass: meta.exitCode === '0' || meta.exitCode === 0 }">
-              <div class="dt-audit-icon">{{ (meta.exitCode === '0' || meta.exitCode === 0) ? '✅' : '⏳' }}</div>
+            <div class="dt-audit-card" :class="{ pass: meta.exitCode === '0' }">
+              <div class="dt-audit-icon">{{ meta.exitCode === '0' ? '✅' : '⏳' }}</div>
               <div class="dt-audit-main">
                 <div class="dt-audit-title">进程退出码 (Exit Code)</div>
                 <div class="dt-audit-desc">
-                  {{ meta.exitCode !== undefined ? `最后执行退出码为 0，程序无报错退出` : '未采集到有效退出码' }}
+                  {{ meta.exitCode === '0' ? '程序正常退出' : meta.exitCode ? `最后执行退出码为 ${meta.exitCode}` : '未采集到有效退出码' }}
                 </div>
               </div>
               <span class="dt-audit-badge">exitCode: {{ meta.exitCode ?? '-' }}</span>
@@ -227,7 +215,7 @@
       </div>
 
       <!-- Tab 4: Native Windows (For PowerShell) -->
-      <div v-if="currentTab === 'native'" class="dt-tab-panel">
+      <div v-if="currentTab === 'native' && nativeSession" class="dt-tab-panel">
         <div class="dt-terminal">
           <div class="dt-terminal-header">
             <div class="dt-window-dots">
@@ -236,12 +224,12 @@
               <span class="dt-dot green"></span>
             </div>
             <span class="dt-terminal-title">windows-powershell-native.session.out.txt</span>
-            <button class="dt-terminal-copy-btn" @click="copyText(nativeSessionRaw, 'native')">
+            <button class="dt-terminal-copy-btn" @click="copyText(nativeSession, 'native')">
               {{ copiedTarget === 'native' ? '已复制 ✓' : '复制输出' }}
             </button>
           </div>
           <div class="dt-terminal-content">
-            <pre class="dt-terminal-pre"><code>{{ nativeSessionRaw || '暂无 Windows 原生会话快照' }}</code></pre>
+            <pre class="dt-terminal-pre"><code>{{ nativeSession }}</code></pre>
           </div>
         </div>
       </div>
@@ -254,26 +242,32 @@ import { computed, ref } from 'vue';
 import { dockerCatalogById } from '../data/dockerCatalog';
 import { dockerEvidence } from '../data/dockerEvidence';
 
-const props = defineProps<{ product: string }>();
+const props = defineProps<{ product: string; nativeSession?: string }>();
 const entry = computed(() => dockerCatalogById[props.product]);
 
-// Evidence sources
-const inventoryRaw = computed(() => dockerEvidence(props.product, 'inventory') || '');
-const sessionRaw = computed(() => dockerEvidence(props.product, 'session') || '');
-const assertRaw = computed(() => dockerEvidence(props.product, 'assert') || '');
-
-// PowerShell native sources if available
-const nativeSessionRaw = computed(() => {
-  try {
-    return dockerEvidence(props.product, 'native.session' as any) || '';
-  } catch {
-    return '';
-  }
+// SQL provides query and connection commands. The other catalogs provide build and run commands.
+interface CatalogCommands {
+  buildCommand?: string;
+  runCommand?: string;
+  queryCommand?: string;
+  connectCommand?: string;
+}
+const commands = computed(() => {
+  const row: CatalogCommands | undefined = entry.value;
+  return {
+    build: row?.buildCommand ?? '',
+    run: row?.runCommand || row?.queryCommand || row?.connectCommand || '',
+  };
 });
 
+// Evidence sources
+const inventoryRaw = computed(() => dockerEvidence(props.product, 'inventory'));
+const sessionRaw = computed(() => dockerEvidence(props.product, 'session'));
+const assertRaw = computed(() => dockerEvidence(props.product, 'assert'));
+
 // Frontmatter & Body parser helper
-function parseFrontmatter(raw: string) {
-  if (!raw || !raw.startsWith('---')) return { meta: {} as Record<string, any>, body: (raw || '').trim() };
+function parseFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
+  if (!raw.startsWith('---')) return { meta: {}, body: raw.trim() };
   const splitIdx = raw.indexOf('\n---\n', 3);
   const splitIdxWin = raw.indexOf('\r\n---\r\n', 3);
   const actualSplit = splitIdxWin !== -1 ? splitIdxWin : splitIdx;
@@ -282,7 +276,7 @@ function parseFrontmatter(raw: string) {
     const isWin = splitIdxWin !== -1;
     const header = raw.slice(isWin ? 5 : 4, actualSplit);
     const body = raw.slice(actualSplit + (isWin ? 7 : 5)).trim();
-    const meta: Record<string, any> = {};
+    const meta: Record<string, string> = {};
     for (const line of header.split(/\r?\n/)) {
       const idx = line.indexOf(':');
       if (idx > 0) {
@@ -296,7 +290,7 @@ function parseFrontmatter(raw: string) {
     }
     return { meta, body };
   }
-  return { meta: {} as Record<string, any>, body: raw.trim() };
+  return { meta: {}, body: raw.trim() };
 }
 
 const parsedInventory = computed(() => parseFrontmatter(inventoryRaw.value));
@@ -314,10 +308,9 @@ const inventoryCleanBody = computed(() => parsedInventory.value.body);
 const assertCleanBody = computed(() => parsedAssert.value.body);
 
 // Status label and verification state
-const isAllPassed = computed(() => /status:\s*verified/.test(assertRaw.value) || meta.value.status === 'verified');
 const statusKey = computed(() => {
   if (entry.value?.status === 'unsupported' || entry.value?.mode === 'browser') return 'unsupported';
-  if (isAllPassed.value) return 'verified';
+  if (parsedAssert.value.meta.status === 'verified') return 'verified';
   if (entry.value?.status === 'partial') return 'partial';
   return 'documented';
 });
@@ -333,7 +326,7 @@ const statusLabel = computed(() => {
 });
 
 const formattedCaptureTime = computed(() => {
-  if (!meta.value.capturedAt) return '';
+  if (!meta.value.capturedAt || meta.value.capturedAt === 'null') return '';
   try {
     const d = new Date(meta.value.capturedAt);
     return isNaN(d.getTime()) ? meta.value.capturedAt : d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
@@ -414,16 +407,17 @@ function isKeyTool(tool: string) {
 }
 
 // Tabs handling
-const currentTab = ref<'session' | 'inventory' | 'assert' | 'native'>('session');
+type TabId = 'session' | 'inventory' | 'assert' | 'native';
+const currentTab = ref<TabId>('session');
 
 const availableTabs = computed(() => {
-  const tabs = [
-    { id: 'session' as const, label: '运行与会话', icon: '🖥️' },
-    { id: 'inventory' as const, label: '环境与工具清单', icon: '📦', count: allTools.value.length },
-    { id: 'assert' as const, label: '断言与审计', icon: '🛡️' },
+  const tabs: { id: TabId; label: string; icon: string; count?: number }[] = [
+    { id: 'session', label: '运行与会话', icon: '🖥️' },
+    { id: 'inventory', label: '环境与工具清单', icon: '📦', count: allTools.value.length },
+    { id: 'assert', label: '断言与审计', icon: '🛡️' },
   ];
-  if (props.product === 'powershell' && nativeSessionRaw.value) {
-    tabs.push({ id: 'native' as const, label: 'Windows 原生快照', icon: '🪟' });
+  if (props.nativeSession) {
+    tabs.push({ id: 'native', label: 'Windows 原生快照', icon: '🪟' });
   }
   return tabs;
 });

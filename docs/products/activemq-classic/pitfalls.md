@@ -17,7 +17,7 @@
 ## 三个实测坑（本仓库 E2）
 
 1. **maximumRedeliveries 的计数口径**：计「重投次数」，**不含首次投递**——设 2 实测共投递 3 次（retry-dlq 实验 `poisonMaxAttempt=3`）。与 Artemis `max-delivery-attempts=3`（计总投递）对齐时要换算口径，照搬数字会多投或少投一次。
-2. **自带 consumer 无 receive-timeout**：`bin/activemq consumer` 在空队列时无限阻塞，CLI 没有 receive 超时参数；脚本断言「队列已空」必须用 `timeout` 包裹并以 exit=124 为证据（cli-tools 实验 `verifyExit=124`），不能等它自行退出。
+2. **自带 consumer 无 receive-timeout**：`bin/activemq consumer` 在空队列时无限阻塞，CLI 没有 receive 超时参数；脚本断言「队列已空」必须用 `timeout` 包裹并以 exit=124 为证据（镜像自带 CLI 实验 `verifyExit=124`），不能等它自行退出。
 3. **共享 DLQ 是零配置的，也是零隔离的**：重投耗尽自动进 `ActiveMQ.DLQ`，无需任何 broker 配置（这是便利）；但所有队列共用一个 DLQ，深度告警分不清业务线，修复重发也要先甄别来源（见 [可靠性](/products/activemq-classic/reliability) 的死信一节）。
 
 ## 错误类比（常见误区）

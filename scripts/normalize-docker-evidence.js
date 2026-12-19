@@ -11,6 +11,9 @@ const imageKeys = {
   'redis-streams': 'REDIS_IMAGE', rocketmq: 'ROCKETMQ_IMAGE',
 }
 const env = Object.fromEntries(fs.readFileSync(path.join(root, '.env.versions'), 'utf8').split(/\r?\n/).filter(line => /^[A-Z][A-Z0-9_]+=/.test(line)).map(line => { const i=line.indexOf('='); return [line.slice(0,i),line.slice(i+1)] }))
+for (const key of Object.values(imageKeys)) {
+  if (!/@sha256:[a-f0-9]{64}$/.test(env[key])) throw new Error(`.env.versions 缺少有效的 ${key} 镜像摘要`)
+}
 const capturedAt = process.env.CAPTURED_AT || new Date().toISOString()
 const stepOrder = ['status','create','produce','consume','browser','verify','gap','varz','connz','subsz']
 
@@ -19,7 +22,7 @@ function body(text) {
   return (match ? match[1] : text).trim()
 }
 function snapshot(product, content) {
-  const image = env[imageKeys[product]] || imageKeys[product]
+  const image = env[imageKeys[product]]
   return `---\nstatus: verified\ncapturedAt: "${capturedAt}"\ndockerImage: "${image}"\nexitCode: 0\n---\n${content.trim()}\n`
 }
 

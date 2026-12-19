@@ -67,7 +67,7 @@ flowchart LR
 
 - [`redis-streams basic`](/playground/redis-streams?scenario=basic)（L1）：XADD + Consumer Group + XACK + 幂等落库，验证「消费后条目仍在 Stream」。
 - [`redis-streams consumer-crash`](/playground/redis-streams?scenario=consumer-crash&track=crash)（L2）：XACK 前崩溃 → 条目滞留 PEL → XCLAIM 接管 → 幂等表拦截重复。
-- `redis-streams cli-tools`：纯镜像自带 `redis-cli` 六件套完成 XADD/XREADGROUP/XACK 闭环（见 [运维与观测](/products/redis-streams/operations)）。
+- `redis-streams docker`：纯镜像自带 `redis-cli` 六件套完成 XADD/XREADGROUP/XACK 闭环（见 [运维与观测](/products/redis-streams/operations)）。
 
 ```bash
 bash demos/redis-streams/basic/run.sh
@@ -85,4 +85,4 @@ bash demos/redis-streams/docker/run.sh
 
 ## 实验入口与范围
 
-[交互证据回放](/playground/redis-streams)展示已采集场景，页面不会启动真实 Broker。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+[交互证据回放](/playground/redis-streams)展示已采集场景，页面不会启动真实 Broker。镜像、命令和执行结果见 [Docker 验证](./docker-tooling)。

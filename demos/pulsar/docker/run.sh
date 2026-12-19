@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq pulsar/cli-tools：全程只用镜像自带 bin/pulsar-admin、bin/pulsar-client，不引入任何客户端 SDK。
+# hello-mq pulsar/docker：全程只用镜像自带 bin/pulsar-admin、bin/pulsar-client，不引入任何客户端 SDK。
 # 六段：bin 列表 → 健康检查 → 建 topic → pulsar-client produce → pulsar-client consume → stats/subscriptions 复查。
 # topic 用 non-partitioned（create 不带 -p），后续 stats/subscriptions 命令语义保持一致。
 # 独立运行：bash run.sh
@@ -14,7 +14,7 @@ SUB=orders-cli-sub
 step() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ $*" > "$LAB_DIR/$out"
+  echo "[docker] \$ $*" > "$LAB_DIR/$out"
   compose exec -T pulsar "$@" >> "$LAB_DIR/$out" 2>&1
 }
 
@@ -25,7 +25,7 @@ step bin-list.out.txt ls /pulsar/bin
 step status.out.txt bin/pulsar-admin brokers healthcheck
 step create.out.txt bin/pulsar-admin topics create "$TOPIC"
 # topics stats 建 topic 后才有意义：追加进 status 快照（实测 JSON 含 msgInCounter/msgBacklog 等字段）。
-echo "[cli-tools] \$ bin/pulsar-admin topics stats $TOPIC" >> "$LAB_DIR/status.out.txt"
+echo "[docker] \$ bin/pulsar-admin topics stats $TOPIC" >> "$LAB_DIR/status.out.txt"
 compose exec -T pulsar bin/pulsar-admin topics stats "$TOPIC" >> "$LAB_DIR/status.out.txt" 2>&1
 # -m 逗号分隔实测会拆成 3 条消息（日志尾部出现 "3 messages successfully produced"）。
 step produce.out.txt bin/pulsar-client produce -m "order-cli-1,order-cli-2,order-cli-3" "$TOPIC"

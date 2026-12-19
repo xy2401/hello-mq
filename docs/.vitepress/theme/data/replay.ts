@@ -86,7 +86,7 @@ export interface ReplayScenario {
   document: string
 }
 
-export interface ReplayCatalogEntry {
+export interface ReplayManifestEntry {
   id: string
   product: ReplayProduct
   title: string
@@ -94,6 +94,9 @@ export interface ReplayCatalogEntry {
   description: string
   document: string
   expectedTracks: string[]
+}
+
+export interface ReplayCatalogEntry extends ReplayManifestEntry {
   evidenceStatus: ReplayEvidenceStatus
   scenario?: ReplayScenario
   problem?: string

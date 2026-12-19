@@ -8,7 +8,7 @@ import { clampReplayStep, moveReplayStep, resolveReplayAction } from '../docs/.v
 const strict = process.argv.includes('--require-evidence')
 const manifest = loadManifest()
 const expected = { rabbitmq: 5, kafka: 4, 'redis-streams': 2 }
-assert.equal(manifest.length, 11, 'playground 必须声明 11 个首版场景')
+assert.equal(manifest.length, 11, '实验台必须声明 11 个场景')
 for (const [product, count] of Object.entries(expected)) {
   assert.equal(manifest.filter((entry) => entry.product === product).length, count, `${product} 场景数错误`)
 }
@@ -51,7 +51,8 @@ assert.deepEqual(
 let pending = 0
 for (const entry of manifest) {
   const key = `${entry.product}/${entry.id}`
-  assert.match(entry.document, /^\/products\//, `${key}: 实验说明必须归入对应产品正文`)
+  assert.ok(!Object.hasOwn(entry, 'evidenceStatus'), `${key}: 采集状态必须由实际回放证据决定`)
+  assert.ok(entry.document.startsWith(`/products/${entry.product}/`), `${key}: 实验说明必须归入对应产品正文`)
   const documentPath = entry.document.split('#')[0]
   assert.ok(fs.existsSync(path.join(ROOT, 'docs', `${documentPath.slice(1)}.md`)), `${key}: 产品说明不存在 ${documentPath}`)
   const directory = path.join(ROOT, 'demos', entry.product, entry.id)

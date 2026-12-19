@@ -166,7 +166,7 @@ function productDetailSidebar(productName, base) {
           { text: '容器内命令', link: `${base}/docker-commands` },
           { text: '命令示例与结果', link: `${base}/docker-command-ops` },
         ] : []),
-        { text: base === '/products/rabbitmq' ? '历史 Docker 证据' : 'Docker 验证', link: `${base}/DockerTooling` },
+        { text: base === '/products/rabbitmq' ? '历史 Docker 证据' : 'Docker 验证', link: `${base}/docker-tooling` },
       ],
     },
   ]

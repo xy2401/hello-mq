@@ -64,7 +64,7 @@ flowchart LR
 
 - `activemq-classic basic`（L1）：persistent 发送确认 + 业务提交后才 session.commit() + 幂等落库，验证「commit 即删除、队列深度归零」。
 - `activemq-classic retry-dlq`（L2）：毒消息 rollback 后按 redeliveryPolicy 重投（共 3 次投递、固定 1s 间隔），耗尽后自动进默认死信 ActiveMQ.DLQ。
-- `activemq-classic cli-tools`：纯镜像自带统一入口 `bin/activemq` 完成收发闭环（producer/consumer/status，快照已采集，见 [运维与观测](/products/activemq-classic/operations)）。
+- `activemq-classic docker`：纯镜像自带统一入口 `bin/activemq` 完成收发闭环（producer/consumer/status，快照已采集，见 [运维与观测](/products/activemq-classic/operations)）。
 
 ```bash
 bash demos/activemq-classic/basic/run.sh
@@ -82,4 +82,4 @@ bash demos/activemq-classic/docker/run.sh
 
 ## 实验入口与范围
 
-本产品没有独立浏览器回放工作台；按快速开始页在本机复现场景。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+可按[快速开始](./quick-start)在本机复现实验，或查看 [Docker 验证](./docker-tooling)中的镜像、命令及执行结果。

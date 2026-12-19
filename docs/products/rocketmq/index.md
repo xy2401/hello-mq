@@ -9,7 +9,7 @@
 
 RocketMQ 介于日志型与队列型之间，偏「业务消息平台」：
 
-- **业务事件与订单流**：内置事务消息、延迟/定时消息、消费重试与 DLQ，贴近电商类业务链路（[Docker 验证](/products/rocketmq/DockerTooling)）。
+- **业务事件与订单流**：内置事务消息、延迟/定时消息、消费重试与 DLQ，贴近电商类业务链路（[Docker 验证](/products/rocketmq/docker-tooling)）。
 - **同键有序的任务流**：FIFO Topic + MessageGroup，同一业务键的消息按序消费。
 - **多消费组广播/分担**：同一 Topic 可被多个消费组独立消费，组内按 MessageQueue 分担。
 - **不太适合**：把 Broker 内消费重试当日常限流/背压手段（重试是失败恢复，不是流控，见 [陷阱](/products/rocketmq/pitfalls)）；「消费即删除」的纯竞争队列语义也不是它的主场——消息由保留期清理，与消费进度解耦（对比见 [消息模型](/#mq-models)）。
@@ -63,7 +63,7 @@ flowchart LR
 4. [可靠性](/products/rocketmq/reliability)：发送确认、ack 时机、幂等消费与事务消息边界。
 5. [存储与高可用](/products/rocketmq/storage-ha)：CommitLog/ConsumeQueue/IndexFile、复制与 Proxy。
 6. [运维与观测](/products/rocketmq/operations)、[陷阱与检查表](/products/rocketmq/pitfalls)。
-7. 动手实验：[basic](/products/rocketmq/quick-start)、[fifo-delay](/products/rocketmq/routing)、[transaction](/products/rocketmq/reliability)、[retry-dlq](/products/rocketmq/reliability)、[cli-tools](/products/rocketmq/operations)。
+7. 动手实验：[basic](/products/rocketmq/quick-start)、[fifo-delay](/products/rocketmq/routing)、[transaction](/products/rocketmq/reliability)、[retry-dlq](/products/rocketmq/reliability)、[镜像自带 CLI 实验](/products/rocketmq/operations#镜像自带-cli-实验)。
 
 ## 版本基线
 
@@ -81,4 +81,4 @@ flowchart LR
 
 ## 实验入口与范围
 
-本产品没有独立浏览器回放工作台；按快速开始页在本机复现场景。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+可按[快速开始](./quick-start)在本机复现实验，或查看 [Docker 验证](./docker-tooling)中的镜像、命令及执行结果。

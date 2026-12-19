@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 静态数据驱动的配置对照组件（规格 §10.2）：Before/After、风险标记、版本适用范围。
+// 对比配置变更前后的值，标明风险和版本适用范围。
 type ConfigPane = { product: string; title?: string; code: string; risk?: 'high' | 'safe' }
 
 defineProps<{ title?: string; panes: ConfigPane[]; note?: string; appliesTo?: string }>()

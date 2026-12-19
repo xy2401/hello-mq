@@ -2,7 +2,7 @@
 
 > 本页结论：消息产品选型是约束求解，不是选冠军。给定「消息规模/顺序/回放/延迟/事务/团队熟悉度」等输入，可以推导出候选（不超过 2 个）、权衡、必须验证的风险和最小 PoC 清单；不存在任何场景都最优的万能冠军。
 
-版本基线见[⚖️ 对比矩阵](/matrix/)（checkedAt: 2026-08-19）。本页对应 spec §8.2「选型矩阵」与 §8.3 的输入 → 输出格式。
+版本基线见[⚖️ 对比矩阵](/matrix/)（checkedAt: 2026-08-19）。
 
 ## 没有万能冠军
 
@@ -31,7 +31,7 @@
 | 路由需求 | 是否需要模式/内容路由（按事件类型分发到不同消费者）？ | [投递语义](/matrix/delivery-semantics) |
 | 协议与终端约束 | 是否面对弱网、低带宽、受限设备，需要 MQTT Topic、QoS、会话和遗嘱语义？ | [MQTT 协议](/reference/protocols/mqtt) |
 | 团队熟悉度 | 已有哪种运维能力：RabbitMQ/Kafka 团队、大数据平台团队、云原生团队？ | [团队熟悉度](#团队熟悉度) |
-| 资源与复杂度预算 | 能接受多少组件（元数据服务、存储集群、镜像仓库）与学习成本？ | [复杂度对比](#复杂度对比) |
+| 资源与复杂度预算 | 能接受多少组件（元数据服务、存储集群、镜像仓库）与学习成本？ | [复杂度对比](#复杂度对比-资源预算视角) |
 
 ## 第二步：按维度筛选候选
 
@@ -43,8 +43,8 @@
 | 海量事件流/日志管道（持久化、多消费组、高吞吐） | Kafka 首选：提交日志 + 回放；Pulsar 备选：需要存算分离或多租户时 |
 | 海量 Topic / 多租户平台（按业务方隔离、配额管理） | Pulsar 首选：Tenant/Namespace 原生多租户；其他产品无对等层级（NATS Account 是轻量替代，见[存储与高可用](/matrix/storage-ha-scaling)） |
 | 业务消息中台（顺序 + 延迟 + 事务 + 内置重试都要） | RocketMQ 首选：四类消息类型 + Broker 内置重试/DLQ；Kafka 需全部应用层自建 |
-| 轻量任务队列/缓存侧事件（团队已有 Redis、中小规模、容忍内存容量上限） | Redis Streams 首选：XADD/XREADGROUP 直接可用，零新增组件；需要分区扩展或强持久化时回到 RabbitMQ/Kafka（见[轻量场景](#轻量场景redis-streams-与-nats)） |
-| 低延迟事件分发/请求-响应/边缘与 IoT（轻量部署、亚毫秒延迟、允许无持久化层） | NATS Core 首选：原生 Request-Reply 与 Subject 路由；需要保留与回放时叠加 JetStream（见[轻量场景](#轻量场景redis-streams-与-nats)） |
+| 轻量任务队列/缓存侧事件（团队已有 Redis、中小规模、容忍内存容量上限） | Redis Streams 首选：XADD/XREADGROUP 直接可用，零新增组件；需要分区扩展或强持久化时回到 RabbitMQ/Kafka（见[轻量场景](#轻量场景-redis-streams-与-nats)） |
+| 低延迟事件分发/请求-响应/边缘与 IoT（轻量部署、亚毫秒延迟、允许无持久化层） | NATS Core 首选：原生 Request-Reply 与 Subject 路由；需要保留与回放时叠加 JetStream（见[轻量场景](#轻量场景-redis-streams-与-nats)） |
 | 设备遥测/弱网连接（Topic 树、QoS、持久会话、Retained/Will） | 选择原生 MQTT Broker；Mosquitto 适合轻量部署，EMQX/HiveMQ 等面向集群与设备平台。已有 JMS/企业 Broker 时可评估 Artemis 的 MQTT 接入，但要验证 Topic、会话、ACL 与持久化映射 |
 | 已有 JMS 生态/多协议接入（JMS/AMQP/STOMP/MQTT 客户端共存，要服务端重试/DLQ + 延迟 + 事务） | Artemis 首选：单 Broker 覆盖内置重试、延迟、XA，且无需回放与分区扩展时；需要日志回放回到 Kafka/Pulsar |
 

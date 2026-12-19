@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// 静态数据驱动的能力矩阵（规格 §10.2 与 §8.2）：五级标记 + 脚注 + 证据链接。
+import { withBase } from 'vitepress'
+
 type Cell = { level: 'native' | 'composed' | 'framework' | 'business' | 'none'; note?: string; link?: string }
 type Row = { capability: string; cells: Cell[] }
 
@@ -32,7 +33,7 @@ const LEVELS: Record<Cell['level'], { label: string; className: string }> = {
             </span>
             <div v-if="cell.note" class="capability-matrix__note">
               {{ cell.note }}
-              <a v-if="cell.link" :href="cell.link">证据</a>
+              <a v-if="cell.link" :href="withBase(cell.link)">证据</a>
             </div>
           </td>
         </tr>

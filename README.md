@@ -7,30 +7,32 @@
 ## 核心特色
 
 - **统一语义骨架**：所有产品按相同的十二个公共维度讲解（定位、核心实体、路由、存储、生产/消费可靠性、投递语义、顺序、失败处理、高可用、安全与可观测、限制与反模式）。
-- **产品分卷**：RabbitMQ、Kafka、RocketMQ、Pulsar（P0），Redis Streams、NATS JetStream（P1），ActiveMQ Classic、ActiveMQ Artemis（P2，分卷与实验编排已就绪、日志未采集）。
-- **横向矩阵**：术语映射 、投递语义、顺序与回放、重试/DLQ、事务、存储与高可用等选型维度（随产品分卷逐步落地）。
+- [产品分卷](docs/products/index.md)覆盖八个产品，每卷包含安装、CLI、实验、版本演进和 Docker 验证。
+- [对比矩阵](docs/matrix/index.md)比较投递语义、顺序与回放、重试与 DLQ、事务、存储与高可用。
 - **真实故障实验**：消费者崩溃重投、毒消息与 DLQ、幂等拦截等行为由 Docker 实验复现，并提交输出日志（`demos/<产品>/<实验>/*.out.txt`）。
-- **可靠消息模式**：Outbox、幂等消费、Saga、Schema 演进（随路线推进）。
+- [可靠消息模式](docs/reference/patterns/index.md)涵盖 Outbox、幂等消费、Saga 和 Schema 演进。
 
 ## 产品覆盖
 
-| 产品 | 状态 | 代表性 |
+| 产品 | Java 实验数 | 代表性 |
 | :--- | :--- | :--- |
-| RabbitMQ | ✅ 已落地（8 页分卷 + 5 实验） | 传统消息队列与灵活路由 |
-| Apache Kafka | ✅ 已落地（8 页分卷 + 4 实验） | 分区式持久日志与事件流 |
-| Apache RocketMQ | ✅ 已落地（8 页分卷 + 4 实验） | 面向业务消息的分布式中间件 |
-| Apache Pulsar | ✅ 已落地（8 页分卷 + 3 实验） | 存储计算分离、云原生多租户 |
-| Redis Streams | ✅ 已落地（8 页分卷 + 2 实验） | Redis 内的追加日志与消费组 |
-| NATS + JetStream | ✅ 已落地（8 页分卷 + 2 实验） | 低延迟 Core NATS 与持久化 JetStream |
-| ActiveMQ Classic | 🚧 分卷进行中（P2，基础架构搭建中） | 传统 ActiveMQ：经典目的地、可靠消息模式 |
-| ActiveMQ Artemis | ✅ 分卷落地（8 页 + 2 实验编排，日志未采集） | 多协议 JMS Broker：anycast/multicast、服务端重试与死信、XA 事务 |
+| RabbitMQ | 5 | 传统消息队列与灵活路由 |
+| Apache Kafka | 4 | 分区式持久日志与事件流 |
+| Apache RocketMQ | 4 | 面向业务消息的分布式中间件 |
+| Apache Pulsar | 3 | 存储计算分离、云原生多租户 |
+| Redis Streams | 2 | Redis 内的追加日志与消费组 |
+| NATS + JetStream | 2 | 低延迟 Core NATS 与持久化 JetStream |
+| ActiveMQ Classic | 2 | 传统 JMS Broker 与 OpenWire、KahaDB |
+| ActiveMQ Artemis | 2 | 多协议 JMS Broker、服务端重试与死信、XA 事务 |
+
+各产品另有一组[镜像自带 CLI 验证](docs/matrix/docker-tools.md)。[实验台](docs/playground/index.md)可回放 RabbitMQ、Kafka 和 Redis Streams 的 11 个场景。
 
 ## 目录结构
 
 ```text
 hello-mq/
+├── .env.versions       # 镜像版本与 digest 锁定（broker + JRE）
 ├── demos/              # 每个实验一个自包含目录：docker-compose.yml（完整流程）+ run.sh（收日志与断言）
-│   ├── .env.versions   # 镜像版本与 digest 锁定（broker + JRE）
 │   ├── .env.example    # 本地实验参数说明（演示凭据，禁止用于生产）
 │   ├── shared/         # 信封、结构化日志、幂等存储、JSON Schema、fixture 与 run-common.sh
 │   ├── rabbitmq/       # Java 21 Demo 主类 + 各实验目录（basic/routing/…）
@@ -47,7 +49,7 @@ hello-mq/
 
 ## 环境要求
 
-- Node.js ≥ 20（文档站）
+- Node.js 20.19+（20.x）或 22.16+（文档站）
 - Docker Engine + Docker Compose v2（实验编排）
 - JDK 21+ 与 Maven 3.9+（标准 Demo；`maven.compiler.release=21`，run.sh 在 jar 缺失时自动构建）
 - 建议 ≥ 4 GB 可用内存、≥ 10 GB 磁盘（单产品实验）
@@ -92,9 +94,9 @@ npm run check:playground            # 要求 11 个场景全部已有已验证�
 
 ## 容器命令与完整文件数据
 
-RabbitMQ 新入口：[容器内命令](docs/products/rabbitmq/docker-commands.md)、[命令示例与结果](docs/products/rabbitmq/docker-command-ops.md)。新采集固定 Ubuntu 26.04 / RabbitMQ 4.1.4，Erlang 27.3.4.3 单独归依赖阶段；旧页面保留原环境证据。
+RabbitMQ 的[容器内命令](docs/products/rabbitmq/docker-commands.md)和[命令示例与结果](docs/products/rabbitmq/docker-command-ops.md)按 Ubuntu 26.04、Erlang 27.3.4.3、RabbitMQ 4.1.4 分层展示。[历史 Docker 证据](docs/products/rabbitmq/docker-tooling.md)记录官方镜像中的执行结果。
 
-完整文件清单、安装锁和采集历史归 [Hello Docker](https://github.com/xy2401/hello-docker/blob/main/docs/support/software-capture.md) 管理。本站只保存导入并校验过的 `docs/public/docker-data/rabbitmq/` 展示包，构建不读取相邻仓库。初始 `pending` 包只有计划命令及案例，不代表已经运行。
+Hello MQ 维护[安装配方与采集流程](support/capture/rabbitmq/README.md)，保存原始文件清单、差异和案例输出。Hello Docker 提供公共 Ubuntu 基线和采集脚本。页面从本站的 [versions.json](docs/public/docker-data/rabbitmq/versions.json) 选择批次，构建时无需读取相邻仓库。
 
 ## Cloudflare Workers 部署
 

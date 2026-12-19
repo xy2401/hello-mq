@@ -3,32 +3,51 @@ export interface CaptureFile extends Record<string, unknown> {
   uid: number; gid: number; user: string | null; group: string | null; sizeBytes: string; sha256: string | null;
 }
 export interface CommandEntry { id: string; name: string; path: string | null; realPath?: string; purpose: string; category: string; verified: boolean; }
-export interface CommandStep { id: string; argv: string[]; cwd?: string; status: string; stdout: string | null; stderr: string | null; exitCode: number | null; result?: unknown; parseError?: string; assertions?: unknown[]; }
+export interface CommandStep { id: string; argv: string[]; cwd: string; status: string; stdout: string | null; stderr: string | null; exitCode: number | null; result?: unknown; parseError?: string; assertions?: unknown[]; }
 export interface CommandExample { id: string; title: string; notes: string[]; status: string; steps: CommandStep[]; }
 export interface FileDirectory { path: string; count: number; chunks: string[]; }
 export interface Difference { path: string; transition: string; change: string; fields: string[]; before: CaptureFile | null; after: CaptureFile | null; }
 export interface CaptureStage { id: string; label: string; imageId?: string; parentImageId?: string | null; }
-export interface DiffTransition { id: string; label?: string; count: number; chunks: string[]; }
-export interface CaptureVersion { version: string; captureId: string; manifestFile?: string; manifestSha256: string; product: string; status?: string; dataRevision?: string | null; }
+export interface DiffTransition { id: string; label: string; count: number; chunks: string[]; }
+export interface CaptureVersion { version: string; captureId: string; manifestFile: string; manifestSha256: string; product: string; status: string; }
 export interface DisplayManifest {
   schemaVersion: number; product: { id: string; name: string; version: string };
-  capture: { id: string; status: string; execution?: string; protocolVersion?: number; stages?: CaptureStage[]; sourceRepository?: string; sourceSha: string | null; sourceDirty?: boolean; toolDirty?: boolean; capturedAt: string | null; workflowUrl: string | null; base: { image: string }; recipeSha256: string; errors?: string[]; };
+  capture: { id: string; status: string; execution: string; protocolVersion: 2; stages: CaptureStage[]; sourceRepository: string | null; sourceSha: string | null; sourceDirty?: boolean; toolDirty?: boolean; capturedAt: string | null; workflowUrl: string | null; base: { image: string }; recipeSha256: string; errors?: string[]; };
   catalog: string; examples: string; fileIndex: string; diffIndex: string;
   artifacts: Record<string, { sha256: string; sizeBytes: number }>;
 }
 export interface DisplayPayload { schemaVersion: number; captureId: string; [key: string]: unknown; }
-export const statusLabels: Record<string, string> = { pending: '待采集', passed: '通过', partial: '部分完成', failed: '失败', 'not-run': '未执行' };
+export const statusLabels: Record<string, string> = { passed: '通过', partial: '部分完成', failed: '失败', 'not-run': '未执行' };
 export const originLabels: Record<string, string> = { product: '目标软件', dependency: '依赖', system: '基础系统', unconfirmed: '未确认' };
-export const executionLabels: Record<string, string> = { 'local-wsl': '本地 WSL', 'local-linux': '本地 Linux', 'github-actions': 'GitHub Actions', fixture: '界面测试夹具' };
+export const executionLabels: Record<string, string> = { 'local-wsl': '本地 WSL', 'local-linux': '本地 Linux', 'github-actions': 'GitHub Actions' };
 
-export function transitionLabel(id: string, stages: CaptureStage[] = []): string {
-  const legacy: Record<string, string> = { base: '基础系统', dependencies: '依赖', software: '软件' };
-  return id.split('-to-').map(part => stages.find(stage => stage.id === part)?.label ?? legacy[part] ?? part).join(' → ');
+export function captureVersions(product: string, lockValue: unknown, indexValue: unknown) {
+  const lock = lockValue as CaptureVersion & { schemaVersion: number; protocolVersion: number };
+  const index = indexValue as { schemaVersion: number; versions: CaptureVersion[] };
+  if (lock?.schemaVersion !== 1 || lock.protocolVersion !== 2 || index?.schemaVersion !== 1 || !Array.isArray(index.versions)) {
+    throw new Error('导入锁或版本目录格式错误，请重新导入第 2 版采集包。');
+  }
+  const valid = (item: CaptureVersion) => item?.product === product && typeof item.version === 'string' && item.version.trim() &&
+    ['passed', 'partial', 'failed'].includes(item.status) && /^capture-[a-z0-9-]+$/.test(item.captureId) &&
+    /^[a-f0-9]{64}$/.test(item.manifestSha256) && item.manifestFile === `runs/${item.captureId}/manifest.json`;
+  if (!valid(lock) || !index.versions.every(valid)) throw new Error('导入锁或版本目录包含无效的采集记录。');
+  if (new Set(index.versions.map(item => item.captureId)).size !== index.versions.length) throw new Error('版本目录包含重复采集 ID。');
+  if (new Set(index.versions.map(item => item.version)).size !== index.versions.length) throw new Error('版本目录包含重复版本。');
+  const latest = index.versions.find(item => item.captureId === lock.captureId);
+  if (!latest || latest.manifestSha256 !== lock.manifestSha256 || latest.status !== lock.status || latest.version !== lock.version) {
+    throw new Error('当前批次与版本目录不一致。');
+  }
+  return { latest, versions: index.versions };
 }
 
-export function validateVersion(value: CaptureVersion): CaptureVersion {
-  if (!value || !/^[a-z0-9-]{1,100}$/.test(value.captureId) || !/^[a-f0-9]{64}$/.test(value.manifestSha256) || typeof value.product !== 'string' || (value.manifestFile && value.manifestFile !== `runs/${value.captureId}/manifest.json`)) throw new Error('导入锁或版本目录包含无效的清单地址。');
-  return value;
+export function captureManifest(value: unknown, entry: CaptureVersion): DisplayManifest {
+  const data = value as DisplayManifest;
+  if (data?.schemaVersion !== 1 || data.capture?.protocolVersion !== 2 || !Array.isArray(data.capture.stages) ||
+    data.capture.id !== entry.captureId || data.capture.status !== entry.status ||
+    data.product?.id !== entry.product || data.product.version !== entry.version) {
+    throw new Error('展示包与采集版本不一致。');
+  }
+  return data;
 }
 
 export function shellCommand(argv: string[]): string {
@@ -48,12 +67,9 @@ export function resultTable(value: unknown): { columns: string[]; rows: unknown[
 }
 export function cell(value: unknown): string { return value === undefined ? '—' : typeof value === 'string' ? value || '""' : JSON.stringify(value); }
 
-export async function checkedJson(url: string, signal: AbortSignal, expected?: { sha256: string; sizeBytes?: number }, optional = false): Promise<unknown> {
+export async function checkedJson(url: string, signal: AbortSignal, expected?: { sha256: string; sizeBytes?: number }): Promise<unknown> {
   const response = await fetch(url, { signal, cache: 'no-cache' });
-  if (optional && response.status === 404) return undefined;
   if (!response.ok) throw new Error(`数据请求失败（HTTP ${response.status}）。`);
-  // VitePress's development fallback can return its HTML shell for an absent optional index.
-  if (optional && response.headers.get('content-type')?.includes('text/html')) return undefined;
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('服务器没有返回 JSON，无法读取采集数据。');
   const bytes = await response.arrayBuffer();
   if (expected) {
@@ -67,9 +83,9 @@ export function payload(value: unknown, captureId: string): DisplayPayload {
   if (!data || data.schemaVersion !== 1 || data.captureId !== captureId) throw new Error('数据协议不兼容或混入了其他采集批次。');
   return data;
 }
-export function artifactUrl(manifestUrl: string, manifest: DisplayManifest, name: string): string {
+export function artifactUrl(directory: string, manifest: DisplayManifest, name: string): string {
   if (!manifest.artifacts[name] || name.includes('\\') || name.split('/').some(item => item === '..' || item === '.') || !name.startsWith(`runs/${manifest.capture.id}/`)) throw new Error('无效的展示包分块地址。');
-  const url = new URL(name, new URL(manifestUrl, location.href));
+  const url = new URL(name, new URL(directory, location.href));
   if (url.origin !== location.origin) throw new Error('展示数据必须来自本站。');
   return url.href;
 }

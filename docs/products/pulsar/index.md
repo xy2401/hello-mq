@@ -60,7 +60,7 @@ flowchart LR
 4. [可靠性](/products/pulsar/reliability)：ack 时机、negativeAck、重投与 DLQ。
 5. [存储与高可用](/products/pulsar/storage-ha)：ledger、quorum、retention/TTL 与 tiered storage。
 6. [运维与观测](/products/pulsar/operations)、[陷阱与检查表](/products/pulsar/pitfalls)。
-7. 动手实验：[basic](/products/pulsar/quick-start)、[subscriptions](/products/pulsar/routing)、[redelivery-replay](/products/pulsar/reliability)、[cli-tools](/products/pulsar/operations)。
+7. 动手实验：[basic](/products/pulsar/quick-start)、[subscriptions](/products/pulsar/routing)、[redelivery-replay](/products/pulsar/reliability)、[镜像自带 CLI 实验](/products/pulsar/operations#镜像自带-cli-实验)。
 
 ## 版本基线
 
@@ -73,4 +73,4 @@ flowchart LR
 
 ## 实验入口与范围
 
-本产品没有独立浏览器回放工作台；按快速开始页在本机复现场景。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+可按[快速开始](./quick-start)在本机复现实验，或查看 [Docker 验证](./docker-tooling)中的镜像、命令及执行结果。

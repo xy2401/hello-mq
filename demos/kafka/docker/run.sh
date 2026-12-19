@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq kafka/cli-tools：全程只用镜像自带 /opt/kafka/bin/*.sh，不引入任何客户端 SDK。
+# hello-mq kafka/docker：全程只用镜像自带 /opt/kafka/bin/*.sh，不引入任何客户端 SDK。
 # 五段：bin 列表 → 集群状态 → 建 topic → console-producer 生产 → console-consumer 消费 → 消费组复查。
 # 独立运行：bash run.sh
 set -euo pipefail
@@ -14,7 +14,7 @@ BIN=/opt/kafka/bin
 step() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ $*" > "$LAB_DIR/$out"
+  echo "[docker] \$ $*" > "$LAB_DIR/$out"
   compose exec -T kafka "$@" >> "$LAB_DIR/$out" 2>&1
 }
 

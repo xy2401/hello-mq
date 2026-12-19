@@ -70,4 +70,4 @@ flowchart LR
 
 ## 实验入口与范围
 
-[交互证据回放](/playground/kafka)展示已采集场景，页面不会启动真实 Broker。 [Docker 验证证据](./DockerTooling)列出已采集结果与缺口；已有动手命令和版本基线保持适用。
+[交互证据回放](/playground/kafka)展示已采集场景，页面不会启动真实 Broker。镜像、命令和执行结果见 [Docker 验证](./docker-tooling)。

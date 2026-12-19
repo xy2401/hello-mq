@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 交互式拓扑示意图（规格 §10.2）：切换模式、高亮消息流；静态数据驱动，不连接真实 Broker。
+// 拓扑示意图使用静态数据切换模式、高亮消息流，不连接真实 Broker。
 import { computed, onUnmounted, ref } from 'vue'
 
 type TopoNode = { id: string; label: string; kind?: 'producer' | 'broker' | 'consumer' | 'store' }

@@ -9,7 +9,7 @@
 | Queue | 消息被**一个**消费者取走，确认后删除 | 任务队列 / Kafka 消费组 |
 | Topic | 每个（durable）订阅各得一份 | 发布订阅 / Kafka 多消费组 |
 
-- 目的地首次被生产或消费时自动创建，没有显式建队命令——拼写错误会留下一堆野队列，生产需要命名规约与控制台巡检兜底（本仓库 [cli-tools 实验](/products/activemq-classic/operations)实测了自动创建）。
+- 目的地首次被生产或消费时自动创建，没有显式建队命令——拼写错误会留下一堆野队列，生产需要命名规约与控制台巡检兜底（本仓库 [镜像自带 CLI 实验](/products/activemq-classic/operations#镜像自带-cli-实验)实测了自动创建）。
 - Topic 的非 durable 订阅随连接消失；需要离线补收必须用 durable subscription。
 
 ```mermaid

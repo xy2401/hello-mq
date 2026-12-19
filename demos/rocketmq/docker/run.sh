@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq rocketmq/cli-tools：全程只用镜像自带 mqadmin，不引入任何客户端 SDK。
+# hello-mq rocketmq/docker：全程只用镜像自带 mqadmin，不引入任何客户端 SDK。
 # 六段：bin 列表 → 集群状态 → 建 topic → sendMessage 生产 → consumeMessage 消费 → topicStatus 复查。
 # 独立运行：bash run.sh
 set -euo pipefail
@@ -13,7 +13,7 @@ BIN=/home/rocketmq/rocketmq-5.5.0/bin
 step() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ $*" > "$LAB_DIR/$out"
+  echo "[docker] \$ $*" > "$LAB_DIR/$out"
   compose exec -T broker "$@" >> "$LAB_DIR/$out" 2>&1
 }
 
@@ -23,7 +23,7 @@ step() {
 mqadmin_append() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ mqadmin $*" >> "$LAB_DIR/$out"
+  echo "[docker] \$ mqadmin $*" >> "$LAB_DIR/$out"
   if ! compose exec -T broker sh mqadmin "$@" >> "$LAB_DIR/$out" 2>&1; then
     tail -n 30 "$LAB_DIR/$out" >&2
     exit 1

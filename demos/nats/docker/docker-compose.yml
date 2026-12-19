@@ -1,10 +1,10 @@
-# nats/cli-tools：只起单节点 server，盘点镜像自带能力。
+# nats/docker：只起单节点 server，盘点镜像自带能力。
 # 重要事实：nats:2.11.5 官方镜像是 distroless，文件系统仅含 /nats-server 单一二进制（无 shell、
 # 无任何收发 CLI——nats CLI 由 nats-io/natscli 独立发行），因此本实验只能覆盖版本/帮助与
 # 宿主机监控端点，收发缺口如实记录在 gap.out.txt（收发需外部客户端，Java 实验见 core-pubsub）。
 # distroless 无法内置 healthcheck（没有 wget/sh），就绪探测由 run.sh 在宿主机 curl /healthz。
 # 独立运行：bash run.sh
-name: hello-mq-nats-cli-tools
+name: hello-mq-nats-docker
 
 services:
   nats:

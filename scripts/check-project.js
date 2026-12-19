@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hello-mq 静态门禁（规格 §13.2 的 Phase 1 落地子集）。
+// hello-mq 文档、导航、实验编排与脚本的静态检查。
 // 由 npm run check:project 调用；失败以退出码 1 结束并列出全部问题。
 
 import { spawnSync } from 'node:child_process'
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 import YAML from 'yaml'
+import { createMarkdownRenderer } from 'vitepress'
 import { nav, sidebar } from '../docs/.vitepress/nav.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -57,23 +58,45 @@ function linkToFile(baseDir, link) {
   return relative
 }
 
-function checkMarkdownLinks() {
-  const mdFiles = [path.join(ROOT, 'README.md'), ...walk(DOCS, (f) => f.endsWith('.md'))]
+const knownPages = new Set(walk(DOCS, (file) => file.endsWith('.md')))
+
+function targetExists(target) {
+  if (target.startsWith(DOCS + path.sep) && target.endsWith('.md')) return knownPages.has(target)
+  return fs.existsSync(target)
+}
+
+async function checkMarkdownLinks() {
+  const mdFiles = [path.join(ROOT, 'README.md'), ...knownPages]
+  const anchors = new Map()
+  const renderer = await createMarkdownRenderer(DOCS, { highlight: () => '' }, '/')
   let checked = 0
+  let fragments = 0
   for (const file of mdFiles) {
     const baseDir = path.dirname(file)
     const text = fs.readFileSync(file, 'utf8')
     const linkRe = /\[[^\]]*\]\(([^)\s]+)\)/g
     for (const m of text.matchAll(linkRe)) {
-      const target = linkToFile(baseDir, m[1])
+      const [url, fragment] = m[1].split('#')
+      const target = url ? linkToFile(baseDir, url) : file
       if (!target) continue
       checked += 1
-      if (!fs.existsSync(target)) {
+      if (!targetExists(target)) {
         fail(`broken link in ${path.relative(ROOT, file)}: ${m[1]}`)
+        continue
+      }
+      if (fragment && knownPages.has(target)) {
+        if (!anchors.has(target)) {
+          const html = renderer.render(fs.readFileSync(target, 'utf8'))
+          anchors.set(target, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])))
+        }
+        fragments += 1
+        if (!anchors.get(target).has(decodeURIComponent(fragment))) {
+          fail(`broken anchor in ${path.relative(ROOT, file)}: ${m[1]}`)
+        }
       }
     }
   }
-  ok(`markdown links checked (${checked})`)
+  ok(`markdown links checked (${checked}, including ${fragments} anchors)`)
 }
 
 function collectNavLinks() {
@@ -92,7 +115,7 @@ function collectNavLinks() {
 function checkNavLinks() {
   for (const link of collectNavLinks()) {
     const target = linkToFile(DOCS, link)
-    if (!target || !fs.existsSync(target)) fail(`nav/sidebar link missing: ${link}`)
+    if (!target || !targetExists(target)) fail(`nav/sidebar link missing: ${link}`)
   }
   ok('nav/sidebar links exist')
 }
@@ -190,18 +213,19 @@ function checkForbiddenFiles() {
   ok('no forbidden build artifacts/secrets tracked')
 }
 
-function checkBrokerTemplates() {
-  const requiredPages = ['index.md', 'quick-start.md', 'concepts.md', 'routing.md', 'reliability.md', 'storage-ha.md', 'operations.md', 'pitfalls.md']
-  const brokersDir = path.join(DOCS, 'brokers')
-  if (!fs.existsSync(brokersDir)) return
-  for (const product of fs.readdirSync(brokersDir)) {
-    const dir = path.join(brokersDir, product)
-    if (!fs.statSync(dir).isDirectory()) continue
+function checkProductTemplates() {
+  const requiredPages = ['index.md', 'install.md', 'cli.md', 'quick-start.md', 'concepts.md', 'routing.md', 'reliability.md', 'storage-ha.md', 'operations.md', 'pitfalls.md', 'docker-tooling.md']
+  const productsDir = path.join(DOCS, 'products')
+  const products = fs.readdirSync(productsDir, { withFileTypes: true }).filter(entry => entry.isDirectory())
+  if (!products.length) fail('docs/products has no product directories')
+  for (const { name: product } of products) {
+    const dir = path.join(productsDir, product)
+    const files = new Set(fs.readdirSync(dir))
     for (const page of requiredPages) {
-      if (!fs.existsSync(path.join(dir, page))) fail(`brokers/${product}/ missing template page: ${page}`)
+      if (!files.has(page)) fail(`products/${product}/ missing template page: ${page}`)
     }
   }
-  ok('broker volume template pages present')
+  ok(`product template pages checked (${products.length} products)`)
 }
 
 function checkSourcesCheckedAt() {
@@ -411,13 +435,13 @@ function checkScenarioStability() {
   ok('replay gates, broker scenarios and split CI workflow are structurally stable')
 }
 
-checkMarkdownLinks()
+await checkMarkdownLinks()
 checkNavLinks()
 checkEnvVersions()
 checkComposeFiles()
 checkContractsAndFixtures()
 checkForbiddenFiles()
-checkBrokerTemplates()
+checkProductTemplates()
 checkSourcesCheckedAt()
 checkScriptSyntax()
 checkDemoBuildEntry()

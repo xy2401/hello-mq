@@ -31,7 +31,7 @@ features:
     details: Broker 层（服务端保证）+ Client 层（SDK 行为）+ Business 层（业务补偿），拒绝「无条件的 exactly-once」等模糊断言。
   - icon: 📊
     title: 场景化选型指南
-    details: 7 大能力矩阵 × 30+ 技术特性对照表，帮你根据吞吐量需求、一致性要求、运维成本筛选最佳方案。
+    details: 对比八个产品的投递语义、顺序、回放、高可用和运维需求，结合业务约束筛选候选方案。
 ---
 
 <script setup>
@@ -42,13 +42,13 @@ import { withBase } from "vitepress";
 
 前 5 个为高频使用场景的代表性产品，其余 3 个可在导航栏「更多」下拉中查看。
 
-| 产品 | 类型 | 核心价值 | 分卷文档 |
-| :--- | :--- | :--- | --- |
-| [RabbitMQ](/products/rabbitmq/) 🐰 | Queue | 灵活路由、可靠投递、延迟/优先级队列 | [8 页详解](/products/rabbitmq/) → |
-| [Apache Kafka](/products/kafka/) 🦓 | Log | 分区持久日志、高吞吐事件流、实时数据处理 | [8 页详解](/products/kafka/) → |
-| [RocketMQ](/products/rocketmq/) 🚀 | Queue-Log | 事务消息、定时/延迟消息、金融级可靠性 | [8 页详解](/products/rocketmq/) → |
-| [Apache Pulsar](/products/pulsar/) 🦋 | Log-Cloud | 存算分离、多租户、云原生原生设计 | [8 页详解](/products/pulsar/) → |
-| [Redis Streams](/products/redis-streams/) 💾 | Stream | 内存高性能、简单 API、嵌入式事件总线 | [8 页详解](/products/redis-streams/) → |
+| 产品分卷 | 类型 | 核心价值 |
+| :--- | :--- | :--- |
+| [RabbitMQ](/products/rabbitmq/) 🐰 | Queue | 灵活路由、可靠投递、延迟/优先级队列 |
+| [Apache Kafka](/products/kafka/) 🦓 | Log | 分区持久日志、高吞吐事件流、实时数据处理 |
+| [RocketMQ](/products/rocketmq/) 🚀 | Queue-Log | 事务消息、定时/延迟消息、金融级可靠性 |
+| [Apache Pulsar](/products/pulsar/) 🦋 | Log-Cloud | 存算分离、多租户、云原生设计 |
+| [Redis Streams](/products/redis-streams/) 💾 | Stream | 内存高性能、简单 API、嵌入式事件总线 |
 
 <div class="grid-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 24px;">
 
@@ -155,7 +155,7 @@ import { withBase } from "vitepress";
 
 ## 📊 关键能力横向对比
 
-七个产品在核心功能上的支持方式不同——「原生」不等于「免费」，「业务实现」也不等于「不可行」。
+下表摘录七个产品的核心能力。含 ActiveMQ Classic 在内的八个产品详见[对比矩阵](/matrix/)。
 
 | 能力 | RabbitMQ | Kafka | RocketMQ | Pulsar | Redis Streams | NATS | Artemis |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -179,7 +179,7 @@ npm install
 bash demos/rabbitmq/basic/run.sh                 # 启动 RabbitMQ，发 3 条、收 3 条并校验
 
 # 运行全部实验
-for s in demos/*/*/run.sh; do bash "$s"; done    # 15 个实验全跑一遍
+for s in demos/*/*/run.sh; do bash "$s"; done    # 包括各产品的 Docker 验证
 ```
 
 环境要求与完整说明见[实验约定](/reference/lab-conventions)。
@@ -193,8 +193,6 @@ for s in demos/*/*/run.sh; do bash "$s"; done    # 15 个实验全跑一遍
 <!-- merged-section:mq-fundamentals -->
 
 ## 消息系统基础概念 {#mq-fundamentals}
-
-<a id="mq-why-messaging"></a>
 
 ### 为什么需要异步消息
 
@@ -256,9 +254,7 @@ bash demos/rabbitmq/basic/run.sh   # 观察生产确认、投递、消费确认�
 
 本页为产品无关的原理性内容，不依赖特定产品版本；各产品差异见对应分卷与[官方资料基线](/reference/sources)。
 
-<a id="mq-models"></a>
-
-### 消息模型
+### 消息模型 {#mq-models}
 
 > 本页结论：队列、发布订阅、分区日志、请求响应四种模型解决不同问题；选型第一步是确定需要的模型，而不是挑选产品。
 
@@ -390,9 +386,7 @@ bash demos/rabbitmq/routing/run.sh   # 三个独立订阅（队列）对同一�
 
 模型定义为中性描述；产品映射见 [RabbitMQ 概念映射](/products/rabbitmq/concepts) 与[统一术语表](/reference/glossary)。
 
-<a id="mq-delivery-semantics"></a>
-
-### 投递语义
+### 投递语义 {#mq-delivery-semantics}
 
 > 本页结论：at-most-once / at-least-once / exactly-once 描述的是“哪一段链路”的保证；生产确认与消费确认是两段独立的确认，任何“不丢”结论都必须附带前置条件与故障窗口。
 
@@ -466,9 +460,7 @@ bash demos/rabbitmq/consumer-crash/run.sh   # 重投发生且被幂等拦截：d
 
 各产品的确认机制与配置见 [RabbitMQ 可靠性](/products/rabbitmq/reliability)；官方来源见[官方资料基线](/reference/sources)（checkedAt: 2026-08-19）。
 
-<a id="mq-ordering"></a>
-
-### 顺序语义
+### 顺序语义 {#mq-ordering}
 
 > 本页结论：消息系统只承诺“某个范围内”的顺序（分区/队列/Key/单消费者）；全局顺序代价极高，失败重试必然与顺序冲突。
 
@@ -537,9 +529,7 @@ bash demos/rabbitmq/retry-dlq/run.sh   # 观察失败消息旁路对正常消息
 
 中性定义见[统一术语表](/reference/glossary)；Kafka/Pulsar 的分区顺序细节在其分卷落地（Phase 2/3）。
 
-<a id="mq-storage-and-replay"></a>
-
-### 存储与回放
+### 存储与回放 {#mq-storage-and-replay}
 
 > 本页结论：“消费”是否删除数据是队列模型与日志模型的根本分野；回放能力由保留策略决定，消费位点是回放的操纵杆。
 
@@ -601,9 +591,7 @@ Kafka/Pulsar 的回放实验在 Phase 2/3 落地。
 
 保留与压缩语义以各产品官方文档为准（[官方资料基线](/reference/sources)，checkedAt: 2026-08-19）。
 
-<a id="mq-backpressure"></a>
-
-### 背压与积压
+### 背压与积压 {#mq-backpressure}
 
 > 本页结论：积压（Backlog）是“生产速率 > 消费能力”的信号；先定位成因（生产突增 / 消费变慢 / 消费者离线 / 分区不均 / 毒消息循环 / Broker 限流），再决定扩容、限流还是隔离。
 

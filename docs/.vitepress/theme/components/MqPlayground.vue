@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { withBase } from 'vitepress'
 import { data as catalog } from '../data/replay-evidence.data'
 import type { ReplayAction, ReplayCatalogEntry, ReplayEvent, ReplayNodeState, ReplayProduct, ReplayTrack } from '../data/replay'
 import { clampReplayStep, moveReplayStep, resolveReplayAction } from '../data/replay-player'
@@ -231,7 +232,7 @@ onBeforeUnmount(() => {
       <strong>{{ entry?.title }}：尚无可回放的 Docker 证据</strong>
       <p>页面不会推演或伪造结果。请在具备 Docker、Compose、Bash、Maven 与 jq 的环境执行：</p>
       <pre><code>npm run collect:playground -- --scenario {{ entry?.product }}/{{ entry?.id }}</code></pre>
-      <p><a :href="entry?.document">查看产品说明与完整证据</a></p>
+      <p v-if="entry"><a :href="withBase(entry.document)">查看产品说明与完整证据</a></p>
     </div>
 
     <template v-else>

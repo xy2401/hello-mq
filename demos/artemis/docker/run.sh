@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq artemis/cli-tools：全程只用镜像自带 /opt/activemq-artemis/bin/artemis，不引入任何客户端 SDK。
+# hello-mq artemis/docker：全程只用镜像自带 /opt/activemq-artemis/bin/artemis，不引入任何客户端 SDK。
 # 2.44 镜像自带 producer/consumer/browser 子命令，可纯 CLI 完成收发闭环。
 # 六段：bin 列表 → check node 探活 → 建队列 → producer 生产 3 条 → consumer 消费 3 条 → queue stat/browser 核对清空。
 # security-enabled=true，所有命令都要带 --user/--password/--url（容器内 tcp://localhost:61616）。
@@ -18,7 +18,7 @@ ARTEMIS_PASSWORD=hello-mq-artemis
 step() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ $*" > "$LAB_DIR/$out"
+  echo "[docker] \$ $*" > "$LAB_DIR/$out"
   compose exec -T artemis "$@" >> "$LAB_DIR/$out" 2>&1
 }
 
@@ -32,7 +32,7 @@ step create.out.txt "$ARTEMIS_BIN" queue create --name "$QUEUE" --address "$QUEU
   --anycast --durable --auto-create-address --silent \
   --user "$ARTEMIS_USER" --password "$ARTEMIS_PASSWORD" --url "$BROKER_URL"
 # --message 只能固定内容：循环 3 次各发 1 条，payload 才能是 order-cli-1/2/3。
-echo "[cli-tools] \$ for i in 1 2 3: $ARTEMIS_BIN producer --destination queue://$QUEUE --message-count 1 --message order-cli-\$i ..." > "$LAB_DIR/produce.out.txt"
+echo "[docker] \$ for i in 1 2 3: $ARTEMIS_BIN producer --destination queue://$QUEUE --message-count 1 --message order-cli-\$i ..." > "$LAB_DIR/produce.out.txt"
 for i in 1 2 3; do
   compose exec -T artemis "$ARTEMIS_BIN" producer --destination "queue://$QUEUE" \
     --message-count 1 --message "order-cli-$i" \

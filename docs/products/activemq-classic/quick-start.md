@@ -56,7 +56,7 @@ docker compose --env-file ../../../.env.versions down --volumes
 
 ## 调试入口
 
-容器运行期间可用 Web 控制台观察 Queue/Topic 与连接：浏览器打开 `http://127.0.0.1:8161`，默认凭据 admin/admin（镜像 jetty realm）。命令行侧的深度清点用 `QueueBrowser`（本仓库 `stats` 命令即用它）；镜像自带的统一入口 `bin/activemq` 及 producer/consumer/status 等任务见 [运维与观测](/products/activemq-classic/operations) 的 cli-tools 小节。指标读法同页。
+容器运行期间可用 Web 控制台观察 Queue/Topic 与连接：浏览器打开 `http://127.0.0.1:8161`，默认凭据 admin/admin（镜像 jetty realm）。命令行侧的深度清点用 `QueueBrowser`（本仓库 `stats` 命令即用它）；镜像自带的统一入口 `bin/activemq` 及 producer/consumer/status 等任务见 [镜像自带 CLI 实验](/products/activemq-classic/operations#镜像自带-cli-实验)。指标读法同页。
 
 ## 清理与安全
 

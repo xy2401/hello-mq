@@ -8,7 +8,7 @@
 | :--- | :--- |
 | Web 控制台（8161，jetty） | Queue/Topic 浏览与清空、发送测试消息、查看连接与消费者；默认凭据 admin/admin，生产必改 |
 | JMX | 全部管理属性/操作：深度、入队/出队计数、消息移动/删除（managementContext 配置） |
-| `bin/activemq` 统一入口 | task 制：start/stop/status、producer/consumer（收发工具）、browse/purge、bstat/dstat/query/list、backup/export、encrypt/decrypt 等（task 清单实测见 cli-tools 小节） |
+| `bin/activemq` 统一入口 | task 制：start/stop/status、producer/consumer（收发工具）、browse/purge、bstat/dstat/query/list、backup/export、encrypt/decrypt 等（task 清单实测见[镜像自带 CLI 实验](#镜像自带-cli-实验)） |
 | 客户端探针 | 本仓库 `stats` 命令用 `QueueBrowser` 清点深度（客户端视角，不依赖容器内 CLI） |
 
 ## 关键指标
@@ -37,7 +37,7 @@ bin/activemq producer --destination queue://orders-cli --messageCount 1 --messag
 bin/activemq consumer --destination queue://orders-cli --messageCount 1
 ```
 
-- 其余 task（browse/purge/bstat/dstat/query/backup/export 等）的用途见 cli-tools 小节的实测 task 清单；各 task 参数用 `bin/activemq <task> -h` 查询。
+- 其余 task（browse/purge/bstat/dstat/query/backup/export 等）的用途见[镜像自带 CLI 实验](#镜像自带-cli-实验)的实测 task 清单；各 task 参数用 `bin/activemq <task> -h` 查询。
 - 修改 activemq.xml（destinationPolicy、认证插件等）需重启 broker 生效；变更前评估在途消息影响。
 - 升级遵循官方迁移说明；KahaDB 数据目录先备份。
 
@@ -54,7 +54,7 @@ bin/activemq consumer --destination queue://orders-cli --messageCount 1
 - `QueueBrowser` 深度是**瞬时快照**，高吞吐下与 JMX 计数可能有毫秒级差异，趋势比单点值重要。
 - 默认配置下 61616 匿名可连、控制台 admin/admin——观测能力不设防，安全基线必须先于生产上线（见 [陷阱与检查表](/products/activemq-classic/pitfalls)）。
 
-## cli-tools：纯自带 CLI 实验
+## 镜像自带 CLI 实验
 
 6.2.0 镜像的 bin 目录仅 7 项（`activemq` 统一入口、`activemq-diag`、`activemq.jar`、`setenv`、`wrapper.jar`、`linux-x86-64`、`macosx`），统一入口为 task 制：producer/consumer 子命令即可完成收发闭环，`status` 查运行状态（实测输出 `ActiveMQ is running (pid '1')`）。Classic 没有显式建队命令：向全新队列 `orders-cli` 首次生产即自动创建。OpenWire 默认匿名，命令无需 user/password 参数（区别于 Artemis 镜像的 security-enabled=true）；`--message` 只能固定内容，run.sh 循环 3 次各发 1 条。自带 consumer **没有 receive-timeout 参数**，空队列时 `consumer --messageCount 1` 无限阻塞，实验用 `timeout 15` 包裹并断言 exit=124 证明队列已排空。
 

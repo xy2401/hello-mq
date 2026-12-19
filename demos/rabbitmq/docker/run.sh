@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hello-mq rabbitmq/cli-tools：队列/状态操作只用镜像自带 rabbitmqctl / rabbitmq-diagnostics /
+# hello-mq rabbitmq/docker：队列/状态操作只用镜像自带 rabbitmqctl / rabbitmq-diagnostics /
 # rabbitmqadmin；镜像内无 curl，收发消息走宿主机 curl 调 management HTTP API（15672）。
 # 六段：bin 列表 → 节点状态 → 建队列 → publish ×3 → get 消费 → 队列深度复查。
 # 独立运行：bash run.sh
@@ -15,7 +15,7 @@ API=http://127.0.0.1:15672
 step() {
   local out="$1"
   shift
-  echo "[cli-tools] \$ $*" > "$LAB_DIR/$out"
+  echo "[docker] \$ $*" > "$LAB_DIR/$out"
   if ! compose exec -T rabbitmq "$@" >> "$LAB_DIR/$out" 2>&1; then
     tail -n 30 "$LAB_DIR/$out" >&2
     exit 1
@@ -30,7 +30,7 @@ host_api() {
     -H 'content-type: application/json' "$API$path")
   local resp code body
   [ -n "$data" ] && args+=(-d "$data")
-  echo "[cli-tools] \$ curl -s -u guest:guest -X $method $API$path -d '$data'" >> "$LAB_DIR/$out"
+  echo "[docker] \$ curl -s -u guest:guest -X $method $API$path -d '$data'" >> "$LAB_DIR/$out"
   if ! resp="$(curl "${args[@]}")"; then
     echo "curl $method $API$path failed" >&2
     exit 1
