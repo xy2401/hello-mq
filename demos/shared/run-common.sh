@@ -9,6 +9,11 @@ PRODUCT="$(basename "$(dirname "$LAB_DIR")")"
 LAB="$(basename "$LAB_DIR")"
 PROJECT="hello-mq-${PRODUCT}-${LAB}"
 ENV_FILE="$LAB_DIR/../../../.env.versions"
+COMPOSE_YAML="$LAB_DIR/docker-compose.yml"
+# 批量采集 CLI 证据时，每次使用新目录，Compose 配置和相对挂载仍以源目录为准。
+if [ "$LAB" = docker ] && [ -n "${HELLO_MQ_DOCKER_OUTPUT:-}" ]; then
+  LAB_DIR="$HELLO_MQ_DOCKER_OUTPUT"
+fi
 ASSERT_FILE="$LAB_DIR/assert.out.txt"
 FAILURES=0
 REPLAY_GATE_SEQUENCE=0
@@ -48,9 +53,9 @@ replay_checkpoint() {
 compose() {
   if command -v timeout >/dev/null 2>&1; then
     timeout --signal=TERM --kill-after=30s "${COMPOSE_TIMEOUT_SECONDS}s" \
-      docker compose -p "$PROJECT" -f "$LAB_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+      docker compose -p "$PROJECT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE" "$@"
   else
-    docker compose -p "$PROJECT" -f "$LAB_DIR/docker-compose.yml" --env-file "$ENV_FILE" "$@"
+    docker compose -p "$PROJECT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE" "$@"
   fi
 }
 
@@ -166,7 +171,7 @@ wait_rocketmq_registered() {
 }
 
 cleanup() {
-  local -a base=(docker compose -p "$PROJECT" -f "$LAB_DIR/docker-compose.yml" --env-file "$ENV_FILE")
+  local -a base=(docker compose -p "$PROJECT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE")
   if command -v timeout >/dev/null 2>&1; then
     if ! timeout --signal=TERM --kill-after=5s 30s "${base[@]}" down --timeout 5 --volumes --remove-orphans >/dev/null 2>&1; then
       timeout --signal=KILL 15s "${base[@]}" kill -s SIGKILL >/dev/null 2>&1 || true
@@ -180,7 +185,7 @@ cleanup() {
 capture_failure_diagnostics() {
   local exit_code="$1"
   local target="$LAB_DIR/failure-compose.out.txt"
-  local -a base=(docker compose -p "$PROJECT" -f "$LAB_DIR/docker-compose.yml" --env-file "$ENV_FILE")
+  local -a base=(docker compose -p "$PROJECT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE")
   local -a container_ids=()
   {
     printf 'scenario=%s/%s\nexitCode=%s\ncapturedAt=%s\n\n' "$PRODUCT" "$LAB" "$exit_code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"

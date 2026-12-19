@@ -4,9 +4,9 @@
     <div class="dt-header-bar">
       <div class="dt-badge-row">
         <span class="dt-product-tag">{{ entry.name }}</span>
-        <span class="dt-status-pill" :class="`status-${statusKey}`">
+        <span v-if="audit" class="dt-status-pill" :class="`status-${audit.status}`">
           <span class="status-pulse"></span>
-          {{ statusLabel }}
+          {{ resultLabels[audit.status] }}
         </span>
         <span v-if="formattedCaptureTime" class="dt-meta-time">
           🕒 快照采集: {{ formattedCaptureTime }}
@@ -19,8 +19,8 @@
     <div class="dt-spec-strip">
       <!-- Image & Key Tools Row -->
       <div class="dt-meta-row">
-        <div class="dt-meta-item">
-          <span class="dt-meta-label">🐳 镜像:</span>
+        <div v-if="entry.images.length" class="dt-meta-item">
+          <span class="dt-meta-label">运行配置</span>
           <span class="dt-meta-val dt-images-inline">
             <span v-for="(img, i) in entry.images" :key="i" class="dt-img-pill">
               <span class="dt-img-role">{{ img.role }}:</span>
@@ -84,7 +84,7 @@
             </div>
             <span class="dt-terminal-title">docker-session.out.txt</span>
             <div class="dt-terminal-actions">
-              <span v-if="meta.timeMs" class="dt-time-badge">⏱️ {{ meta.timeMs }}ms</span>
+              <span v-if="snapshots.session.meta.timeMs" class="dt-time-badge">⏱️ {{ snapshots.session.meta.timeMs }}ms</span>
               <button class="dt-terminal-copy-btn" @click="copyText(sessionRaw, 'session')">
                 {{ copiedTarget === 'session' ? '已复制 ✓' : '复制输出' }}
               </button>
@@ -167,38 +167,31 @@
       <!-- Tab 3: Assertions -->
       <div v-if="currentTab === 'assert'" class="dt-tab-panel">
         <div class="dt-assert-wrapper">
-          <div class="dt-assert-cards">
-            <div class="dt-audit-card" :class="{ pass: meta.status === 'verified' }">
-              <div class="dt-audit-icon">{{ meta.status === 'verified' ? '✅' : '⏳' }}</div>
+          <div v-if="audit" class="dt-assert-cards">
+            <div class="dt-audit-card">
               <div class="dt-audit-main">
-                <div class="dt-audit-title">快照验证状态 (Evidence Status)</div>
-                <div class="dt-audit-desc">
-                  {{ meta.status === 'verified' ? '已通过全流程实机容器运行断言' : '当前处于配置记录状态，待工作流全量实测' }}
-                </div>
+                <div class="dt-audit-title">执行环境</div>
+                <div class="dt-audit-desc">{{ audit.environment }}{{ nativeSession ? ' · Windows 记录另见原生快照' : '' }}</div>
               </div>
-              <span class="dt-audit-badge">{{ meta.status || 'documented' }}</span>
             </div>
-
-            <div class="dt-audit-card" :class="{ pass: meta.exitCode === '0' }">
-              <div class="dt-audit-icon">{{ meta.exitCode === '0' ? '✅' : '⏳' }}</div>
+            <div class="dt-audit-card" :class="{ pass: audit.status === 'verified' }">
               <div class="dt-audit-main">
-                <div class="dt-audit-title">进程退出码 (Exit Code)</div>
-                <div class="dt-audit-desc">
-                  {{ meta.exitCode === '0' ? '程序正常退出' : meta.exitCode ? `最后执行退出码为 ${meta.exitCode}` : '未采集到有效退出码' }}
-                </div>
+                <div class="dt-audit-title">本批工具断言</div>
+                <div class="dt-audit-desc">{{ resultDetails[audit.status] }}</div>
+                <div v-if="audit.exitCode !== null" class="dt-audit-desc">断言退出码 {{ audit.exitCode }}</div>
               </div>
-              <span class="dt-audit-badge">exitCode: {{ meta.exitCode ?? '-' }}</span>
+              <span class="dt-audit-badge">{{ resultLabels[audit.status] }}</span>
             </div>
-
-            <div class="dt-audit-card" :class="{ pass: Boolean(meta.dockerImage) }">
-              <div class="dt-audit-icon">{{ meta.dockerImage ? '✅' : '⏳' }}</div>
+            <div class="dt-audit-card" :class="{ pass: audit.lock === 'matched' }">
               <div class="dt-audit-main">
-                <div class="dt-audit-title">不可变镜像摘要 (Digest Lock)</div>
-                <div class="dt-audit-desc dt-ellipsis" :title="meta.dockerImage || '未采集'">
-                  <code>{{ meta.dockerImage || '未记录镜像 SHA256 摘要' }}</code>
+                <div class="dt-audit-title">采集主镜像摘要</div>
+                <div class="dt-audit-desc">
+                  <template v-if="audit.lock === 'na'">此项没有适用的容器镜像摘要。</template>
+                  <template v-else-if="audit.lock === 'absent'">采集记录未提供镜像。</template>
+                  <code v-else>{{ audit.image }}</code>
                 </div>
               </div>
-              <span class="dt-audit-badge">SHA256 锁定</span>
+              <span class="dt-audit-badge">{{ lockLabels[audit.lock] }}</span>
             </div>
           </div>
 
@@ -241,6 +234,8 @@
 import { computed, ref } from 'vue';
 import { dockerCatalogById } from '../data/dockerCatalog';
 import { dockerEvidence } from '../data/dockerEvidence';
+import { auditTools, lockLabels, parseToolSnapshot, resultLabels } from '../data/dockerAudit';
+import { data as imageLocks } from '../data/imageLocks.data';
 
 const props = defineProps<{ product: string; nativeSession?: string }>();
 const entry = computed(() => dockerCatalogById[props.product]);
@@ -265,74 +260,26 @@ const inventoryRaw = computed(() => dockerEvidence(props.product, 'inventory'));
 const sessionRaw = computed(() => dockerEvidence(props.product, 'session'));
 const assertRaw = computed(() => dockerEvidence(props.product, 'assert'));
 
-// Frontmatter & Body parser helper
-function parseFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
-  if (!raw.startsWith('---')) return { meta: {}, body: raw.trim() };
-  const splitIdx = raw.indexOf('\n---\n', 3);
-  const splitIdxWin = raw.indexOf('\r\n---\r\n', 3);
-  const actualSplit = splitIdxWin !== -1 ? splitIdxWin : splitIdx;
-  
-  if (actualSplit !== -1) {
-    const isWin = splitIdxWin !== -1;
-    const header = raw.slice(isWin ? 5 : 4, actualSplit);
-    const body = raw.slice(actualSplit + (isWin ? 7 : 5)).trim();
-    const meta: Record<string, string> = {};
-    for (const line of header.split(/\r?\n/)) {
-      const idx = line.indexOf(':');
-      if (idx > 0) {
-        const k = line.slice(0, idx).trim();
-        let v = line.slice(idx + 1).trim();
-        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-          v = v.slice(1, -1);
-        }
-        meta[k] = v;
-      }
-    }
-    return { meta, body };
-  }
-  return { meta: {}, body: raw.trim() };
-}
-
-const parsedInventory = computed(() => parseFrontmatter(inventoryRaw.value));
-const parsedSession = computed(() => parseFrontmatter(sessionRaw.value));
-const parsedAssert = computed(() => parseFrontmatter(assertRaw.value));
-
-const meta = computed(() => ({
-  ...parsedInventory.value.meta,
-  ...parsedSession.value.meta,
-  ...parsedAssert.value.meta,
+const snapshots = computed(() => ({
+  inventory: parseToolSnapshot(inventoryRaw.value),
+  session: parseToolSnapshot(sessionRaw.value),
+  assertion: parseToolSnapshot(assertRaw.value),
 }));
-
-const sessionCleanBody = computed(() => parsedSession.value.body);
-const inventoryCleanBody = computed(() => parsedInventory.value.body);
-const assertCleanBody = computed(() => parsedAssert.value.body);
-
-// Status label and verification state
-const statusKey = computed(() => {
-  if (entry.value?.status === 'unsupported' || entry.value?.mode === 'browser') return 'unsupported';
-  if (parsedAssert.value.meta.status === 'verified') return 'verified';
-  if (entry.value?.status === 'partial') return 'partial';
-  return 'documented';
-});
-
-const statusLabel = computed(() => {
-  const map: Record<string, string> = {
-    verified: '已验证 · Verified',
-    partial: '部分验证 · Partial',
-    documented: '待首次采集 · Documented',
-    unsupported: '免容器 / 独立运行',
-  };
-  return map[statusKey.value] || '待首次采集';
-});
-
+const sessionCleanBody = computed(() => snapshots.value.session.body);
+const inventoryCleanBody = computed(() => snapshots.value.inventory.body);
+const assertCleanBody = computed(() => snapshots.value.assertion.body);
+const audit = computed(() => entry.value && auditTools(entry.value, snapshots.value, imageLocks));
+const resultDetails = {
+  verified: '已通过快照内列出的断言，覆盖范围见下方记录。',
+  documented: '已记录使用方法，尚无本批执行结果。',
+  partial: '仅完成部分检查，请查看下方记录中的缺项。',
+  unsupported: '当前环境无需执行容器验证。',
+  failed: '执行或断言失败，请查看下方记录。',
+  incomplete: '证据缺失或不一致，暂时无法确认结果。',
+};
 const formattedCaptureTime = computed(() => {
-  if (!meta.value.capturedAt || meta.value.capturedAt === 'null') return '';
-  try {
-    const d = new Date(meta.value.capturedAt);
-    return isNaN(d.getTime()) ? meta.value.capturedAt : d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-  } catch {
-    return meta.value.capturedAt;
-  }
+  const time = audit.value?.capturedAt;
+  return time ? new Date(time).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : '';
 });
 
 // Inventory analysis (extract tools, OS, arch, size, PATH)
@@ -946,10 +893,6 @@ function copyText(text: string, targetKey: string) {
   background: var(--vp-c-bg);
 }
 
-.dt-audit-icon {
-  font-size: 1.15rem;
-}
-
 .dt-audit-main {
   flex: 1;
   min-width: 0;
@@ -963,8 +906,14 @@ function copyText(text: string, targetKey: string) {
 
 .dt-audit-desc {
   font-size: 0.74rem;
+  overflow-wrap: anywhere;
   color: var(--vp-c-text-2);
   margin-top: 0.1rem;
+}
+
+.dt-audit-desc code {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .dt-audit-badge {
@@ -1018,9 +967,4 @@ function copyText(text: string, targetKey: string) {
   border-color: var(--vp-c-brand-1);
 }
 
-.dt-ellipsis {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 </style>

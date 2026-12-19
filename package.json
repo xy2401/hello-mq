@@ -15,13 +15,14 @@
     "check:project": "node scripts/check-project.js",
     "check:versions": "node scripts/check-version-docs.js",
     "check:installs": "node scripts/check-install-docs.js",
-    "collect:docker": "for script in demos/*/docker/run.sh; do bash \"$script\"; done && node scripts/normalize-docker-evidence.js",
+    "collect:docker": "node scripts/collect-docker-evidence.js",
+    "test:capture": "node --test scripts/test-docker-evidence.mjs",
     "collect:playground": "node scripts/collect-playground.js",
     "check:playground:structure": "node scripts/check-playground.js",
     "check:playground": "node scripts/check-playground.js --require-evidence",
     "check:docker-catalog": "node scripts/check-docker-catalog.js",
     "check:compose": "for f in demos/*/*/docker-compose.yml; do docker compose -p probe -f $f --env-file .env.versions config --quiet || exit 1; done",
-    "check": "npm run check:versions && npm run check:installs && npm run check:project && npm run check:docker-catalog && npm run check:playground && npm run docs:build"
+    "check": "npm run check:versions && npm run check:installs && npm run check:project && npm run check:docker-catalog && npm run test:capture && npm run check:playground && npm run docs:build"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
