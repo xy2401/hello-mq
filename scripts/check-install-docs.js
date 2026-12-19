@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { reviewDate } from './review-date.mjs'
 
 const products = ['activemq-classic', 'artemis', 'kafka', 'nats', 'pulsar', 'rabbitmq', 'redis-streams', 'rocketmq']
 const root = process.cwd()
@@ -24,7 +25,7 @@ for (const product of products) {
   requireMatch(/^## 安装验证$/m.test(text), `${relative}: 缺少安装验证`)
   requireMatch(/^## Docker$/m.test(text), `${relative}: 缺少 Docker 示例或不适用说明`)
   requireMatch(/^## 版本切换$/m.test(text), `${relative}: 缺少版本切换说明`)
-  requireMatch(text.includes('资料核对日期：2026-08-27。'), `${relative}: 核对日期不正确`)
+  requireMatch(reviewDate(text), `${relative}: 资料核对日期缺失、无效或晚于今天`)
   requireMatch(!/(TODO|TBD|待补充|<版本>|<候选>|<组件>|<version>|<name>|<path>)/i.test(text), `${relative}: 存在未替换占位符`)
   requireMatch(!/<script\b|<[A-Z][A-Za-z]+\b/.test(text), `${relative}: 不应嵌入动态组件`)
   requireMatch(!/docker run[^\n]*:(latest|edge|nightly)(?:\s|$)/i.test(text), `${relative}: Docker 示例使用浮动标签`)

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { reviewDate } from './review-date.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,7 +28,7 @@ for (const entry of fs.readdirSync(productsRoot, { withFileTypes: true }).filter
     if (!/https:\/\//.test(content)) failures.push(`${product}/${name}: 缺少官方来源链接`);
     if (!/发布时间|发布日期|标准时间|标准状态|覆盖时期|发布信息/.test(content)) failures.push(`${product}/${name}: 缺少版本或发布时间信息`);
     if (!/迁移/.test(content)) failures.push(`${product}/${name}: 缺少迁移影响`);
-    if (!/资料核对日期：2026-08-27/.test(content)) failures.push(`${product}/${name}: 缺少统一核对日期`);
+    if (!reviewDate(content)) failures.push(`${product}/${name}: 资料核对日期缺失、无效或晚于今天`);
   }
 }
 
