@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "lab": "rocketmq/transaction",
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-mq",
+    "sourceSha": "7bf64fc9eee0fd2b6707f99c850681b487d5fa60",
+    "sourceDirty": false,
+    "toolSha": "1a0d4fe885d081d6e11111b50bb9453fd398dacc",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "capturedAt": "2026-12-20T06:05:16.320Z",
+  "durationMs": 121191,
+  "command": [
+    "bash",
+    "run.sh"
+  ],
+  "exitCode": 0,
+  "images": {
+    "ROCKETMQ_IMAGE": {
+      "ref": "docker.io/apache/rocketmq@sha256:7e8f6c9dbd9df742ed26ba69c00d4ad69e2f86a56f3ca7782ff8144dd0798132",
+      "id": "sha256:d31a324658c2324aef8fc19331951956e66abe75abe05885f736bb745465b970"
+    },
+    "TEMURIN_JRE_IMAGE": {
+      "ref": "docker.io/library/eclipse-temurin@sha256:c8e00005c840f4e15a98dee36caf8b7be1e385350d63f4eb4a91e465bffa98a1",
+      "id": "sha256:57c03c98daeda437f4fdd5c4e0370718262cba5f9a07d92ebe8a2b0ae1027488"
+    }
+  },
+  "sources": {
+    ".env.versions": "0ee0c6f7236f61b7de14dcdb75f9c0684928c44890a561d0fccfe05576c23764",
+    "demos/rocketmq/transaction/docker-compose.yml": "0fc2c7a70975e1b4cf518733406e4120196a148c373d63fc65cf086107f5e236",
+    "demos/rocketmq/transaction/run.sh": "59f624fb5abe87ee4bb9666d3cdb39730af0239525ad75bb36c2d2e6f1866fc0",
+    "demos/shared/run-common.sh": "9503320c0936f2dd82f2c9df88a2cc9f0468ffce3d4b918a7969efbe29747680",
+    "demos/rocketmq/target/hello-mq-rocketmq.jar": "f48e7c3d57ae4e2fdb3d150849228d82fe4aae6e9cc4d67188eaf742a4fb7bb8",
+    "demos/shared/fixtures/order-1001.json": "5973d88a9386fa727cdb9a6444cec1e7545bed4c94730645760d56178a2713c5",
+    "demos/shared/fixtures/order-1002.json": "3be5a33522da53bf53c39913a9f5308c889b6a5f68ae75ed9a38da228defbc26",
+    "demos/shared/fixtures/order-1003.json": "216dca457dfb3d41fde88c6fa85e06ecca11846e6864c356853f9b68f51e73ce",
+    "demos/shared/fixtures/poison-message.json": "11983f6194cf036f2391605955867858e2ee8d334ade4707d0dde418822bf9e0",
+    "demos/rocketmq/broker.conf": "ad8499f30a29ef36e699fac82e4ed16ad163245df64fdd41cbdafce2294e4010"
+  },
+  "files": {
+    "assert.out.txt": "2e4bec62fc2378dd1533eeee4df08c47073c1a44beaf9cda10190d72ba236e9d",
+    "consumer.out.txt": "28878b2362fe5850fe72975399667a8d549c17d73a413e039bf3cb6f85ae79af",
+    "inspect-db.out.txt": "2e63823686330050a9b11e230b78a9e387be4196d65ecf628656888be72ce925",
+    "producer.out.txt": "d1b83980a141b55bf369431ec107954401f344eaa562910ce5ac99ad4867fc0b",
+    "setup.out.txt": "c18804b5ca2f8ac5ecfe07389858640951cc9e18d0dbf850275bb7c4ebbf7d9d"
+  },
+  "services": {
+    "namesrv": {
+      "image": "ROCKETMQ_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "broker": {
+      "image": "ROCKETMQ_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "proxy": {
+      "image": "ROCKETMQ_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "setup": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "inspect-db": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    }
+  },
+  "recordSha256": "156dd45fb55943aa68a65307e7da7c910a5bd73a4ee32a5ea815f1049a870452"
+}

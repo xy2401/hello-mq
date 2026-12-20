@@ -57,7 +57,8 @@ services:
       - --db=/data/idempotency-exclusive.db
       - --lab=subscriptions
       - --consumer=ex-1
-      - --idle-exit-ms=12000
+      # 保留第二个客户端启动并验证独占订阅冲突的时间。
+      - --idle-exit-ms=25000
       - --service-url=pulsar://pulsar:6650
 
   producer-exclusive:
@@ -113,8 +114,9 @@ services:
       - --sub-type=Shared
       - --db=/data/idempotency-shared-1.db
       - --lab=subscriptions
+      # 空闲计时从订阅完成起算，还需等待另一个客户端与生产者冷启动。
       - --consumer=s-1
-      - --idle-exit-ms=8000
+      - --idle-exit-ms=30000
       - --service-url=pulsar://pulsar:6650
 
   consumer-shared-2:
@@ -133,7 +135,7 @@ services:
       - --db=/data/idempotency-shared-2.db
       - --lab=subscriptions
       - --consumer=s-2
-      - --idle-exit-ms=8000
+      - --idle-exit-ms=30000
       - --service-url=pulsar://pulsar:6650
 
   producer-shared:
@@ -267,7 +269,7 @@ services:
       - --db=/data/idempotency-keyshared-1.db
       - --lab=subscriptions
       - --consumer=k-1
-      - --idle-exit-ms=8000
+      - --idle-exit-ms=30000
       - --service-url=pulsar://pulsar:6650
 
   consumer-keyshared-2:
@@ -286,7 +288,7 @@ services:
       - --db=/data/idempotency-keyshared-2.db
       - --lab=subscriptions
       - --consumer=k-2
-      - --idle-exit-ms=8000
+      - --idle-exit-ms=30000
       - --service-url=pulsar://pulsar:6650
 
   producer-keyshared:

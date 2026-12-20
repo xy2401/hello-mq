@@ -57,7 +57,8 @@ services:
       - --lab=redelivery-replay
       - --fail-aggregate=order-poison
       - --max-redeliver=2
-      - --idle-exit-ms=10000
+      # 首次投递前还需建立 DLQ 订阅并启动生产端，短空闲期会错过首批数据。
+      - --idle-exit-ms=35000
       - --service-url=pulsar://pulsar:6650
 
   # DLQ 消费者：DLQ topic 命名 <topic>-<subscription>-DLQ；必须在毒消息进 DLQ 前完成订阅。
