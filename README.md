@@ -27,6 +27,8 @@
 
 各产品另有一组[镜像自带 CLI 验证](docs/matrix/docker-tools.md)。[实验台](docs/playground/index.md)可回放 RabbitMQ、Kafka 和 Redis Streams 的 11 个场景。
 
+[自动验证工作流](.github/workflows/smoke-labs.yml)将这 11 个回放场景交给证据采集任务，其余 13 个实验由 `smoke-labs` 逐项运行。ActiveMQ Classic 的 `basic` 校验业务落库和队列清空，`retry-dlq` 校验失败重投和死信投递。可在每次运行的任务摘要中查看具体断言。
+
 ## 目录结构
 
 ```text

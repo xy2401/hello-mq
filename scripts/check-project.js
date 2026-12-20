@@ -397,23 +397,30 @@ function checkScenarioStability() {
   const evidenceJobs = workflow.jobs?.['evidence-labs']?.strategy?.matrix?.include ?? []
   const smokeJobs = workflow.jobs?.['smoke-labs']?.strategy?.matrix?.include ?? []
   if (evidenceJobs.length !== 9) fail(`evidence-labs must contain 9 collectors, found ${evidenceJobs.length}`)
-  if (smokeJobs.length !== 11) fail(`smoke-labs must contain 11 non-replay labs, found ${smokeJobs.length}`)
   const jobIds = (jobs) => jobs.map((job) => `${job.product}/${job.lab}`).sort()
   const expectedEvidence = [
     'rabbitmq/routing', 'rabbitmq/consumer-crash', 'rabbitmq/retry-dlq', 'rabbitmq/backlog-recovery',
     'kafka/basic', 'kafka/consumer-group', 'kafka/ordering-replay', 'kafka/idempotence-transaction',
     'redis-streams/consumer-crash',
   ].sort()
-  const expectedSmoke = [
-    'rocketmq/basic', 'rocketmq/fifo-delay', 'rocketmq/transaction', 'rocketmq/retry-dlq',
-    'pulsar/basic', 'pulsar/subscriptions', 'pulsar/redelivery-replay',
-    'nats/core-pubsub', 'nats/jetstream-replay', 'artemis/basic', 'artemis/retry-dlq',
-  ].sort()
+  // Each business lab belongs to either the replay manifest or the smoke matrix.
+  // Product CLI probes live in a separate docker/ directory.
+  const replay = new Set(JSON.parse(read('demos/playground-scenarios.json')).map(({ product, id }) => `${product}/${id}`))
+  const demosDir = path.join(ROOT, 'demos')
+  const expectedSmoke = walk(demosDir, file => path.basename(file) === 'docker-compose.yml')
+    .map(file => path.relative(demosDir, path.dirname(file)).split(path.sep).join('/'))
+    .filter(id => !id.endsWith('/docker') && !replay.has(id)).sort()
+  for (const id of expectedSmoke) {
+    const script = path.join(demosDir, id, 'run.sh')
+    if (!fs.existsSync(script) || !/^finish\s*$/m.test(fs.readFileSync(script, 'utf8'))) {
+      fail(`${id} needs a run.sh entry that finalizes its smoke assertions`)
+    }
+  }
   if (JSON.stringify(jobIds(evidenceJobs)) !== JSON.stringify(expectedEvidence)) {
     fail('evidence-labs matrix does not match the 9 required collectors')
   }
   if (JSON.stringify(jobIds(smokeJobs)) !== JSON.stringify(expectedSmoke)) {
-    fail('smoke-labs matrix does not match the 11 required non-replay labs')
+    fail(`smoke-labs must run each non-replay lab exactly once. Expected ${expectedSmoke.join(', ')}`)
   }
   if (workflow.jobs?.['publish-evidence']?.needs !== 'evidence-labs') {
     fail('publish-evidence must depend only on evidence-labs')

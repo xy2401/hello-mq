@@ -146,6 +146,10 @@ jobs:
             lab: core-pubsub
           - product: nats
             lab: jetstream-replay
+          - product: activemq-classic
+            lab: basic
+          - product: activemq-classic
+            lab: retry-dlq
           - product: artemis
             lab: basic
           - product: artemis
@@ -163,6 +167,7 @@ jobs:
         shell: bash
         run: |
           timeout --signal=TERM --kill-after=45s 660s bash "demos/${{ matrix.product }}/${{ matrix.lab }}/run.sh"
+          test "$(tail -n 1 "demos/${{ matrix.product }}/${{ matrix.lab }}/assert.out.txt")" = "RESULT: all assertions passed"
 
       - name: summarize smoke lab
         if: always()
