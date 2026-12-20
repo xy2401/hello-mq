@@ -46,18 +46,36 @@ function checkLock(image: string, entry: CatalogEntry, locks: ImageLocks): keyof
 
 export function auditTools(entry: CatalogEntry, records: {
   inventory: ToolSnapshot; session: ToolSnapshot; assertion: ToolSnapshot;
-}, locks: ImageLocks) {
+}, locks: ImageLocks, validateOrigin: (record: unknown) => void) {
   const { meta, body } = records.assertion;
   const image = meta.dockerImage ?? '';
   const lock = checkLock(image, entry, locks);
   const environment = entry.mode === 'native' ? 'Windows 原生' : entry.mode === 'browser' ? '浏览器'
     : entry.mode === 'custom-image' ? '自建容器镜像' : '容器';
   const all = Object.values(records);
+  const hasOrigin = all.some(row => Object.hasOwn(row.meta, 'origin') || Object.hasOwn(row.meta, 'imageId'));
+  function sourceLabel(): string | null {
+    if (!hasOrigin) return null;
+    if (!/^sha256:[a-f0-9]{64}$/.test(meta.imageId) ||
+        all.some(row => row.meta.origin !== meta.origin || row.meta.imageId !== meta.imageId ||
+          row.meta.capturedAt !== meta.capturedAt)) return null;
+    try {
+      const origin = JSON.parse(meta.origin);
+      validateOrigin(origin);
+      const platform = origin.execution === 'local-wsl' ? 'WSL' : 'GitHub Actions';
+      const engine = origin.engine.name === 'podman' ? 'Podman' : 'Docker';
+      return platform + ' · ' + engine + ' ' + origin.engine.version + (origin.engine.rootless ? ' · Rootless' : '');
+    } catch {
+      return null;
+    }
+  }
+  const originLabel = sourceLabel();
   function result(): keyof typeof resultLabels {
     if (entry.mode === 'browser' || meta.status === 'unsupported') return 'unsupported';
     if (all.some(row => ['failed', 'error'].includes(row.meta.status)) || /^FAIL\b/m.test(body)) return 'failed';
     if (meta.status === 'documented') return 'documented';
     if (meta.status === 'partial') return 'partial';
+    if (hasOrigin && !originLabel) return 'incomplete';
     if (all.some(row => row.meta.status === 'verified' && /^-?[1-9]\d*$/.test(row.meta.exitCode))) return 'failed';
     if (!image || image === 'null' || image === 'not-applicable' ||
       all.some(row => !row.body || row.meta.status !== 'verified' || row.meta.exitCode !== '0' ||
@@ -68,7 +86,7 @@ export function auditTools(entry: CatalogEntry, records: {
   const status = result();
   const executed = status === 'verified' || status === 'failed' || status === 'partial';
   return {
-    status, environment, lock, image,
+    status, environment, lock, image, originLabel,
     exitCode: executed && /^-?\d+$/.test(meta.exitCode) ? meta.exitCode : null,
     capturedAt: executed && Number.isFinite(Date.parse(meta.capturedAt)) ? meta.capturedAt : null,
   };

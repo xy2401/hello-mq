@@ -172,6 +172,8 @@
               <div class="dt-audit-main">
                 <div class="dt-audit-title">执行环境</div>
                 <div class="dt-audit-desc">{{ audit.environment }}{{ nativeSession ? ' · Windows 记录另见原生快照' : '' }}</div>
+                <div v-if="audit.originLabel" class="dt-audit-desc">{{ audit.originLabel }}</div>
+                <div v-else-if="audit.status === 'verified' && audit.environment !== 'Windows 原生'" class="dt-audit-desc">历史工具记录未标明执行平台</div>
               </div>
             </div>
             <div class="dt-audit-card" :class="{ pass: audit.status === 'verified' }">
@@ -235,6 +237,7 @@ import { computed, ref } from 'vue';
 import { dockerCatalogById } from '../data/dockerCatalog';
 import { dockerEvidence } from '../data/dockerEvidence';
 import { auditTools, lockLabels, parseToolSnapshot, resultLabels } from '../data/dockerAudit';
+import { validateOrigin } from '../../../../scripts/shared-capture/capture/provenance.mjs';
 import { data as imageLocks } from '../data/imageLocks.data';
 
 const props = defineProps<{ product: string; nativeSession?: string }>();
@@ -268,7 +271,7 @@ const snapshots = computed(() => ({
 const sessionCleanBody = computed(() => snapshots.value.session.body);
 const inventoryCleanBody = computed(() => snapshots.value.inventory.body);
 const assertCleanBody = computed(() => snapshots.value.assertion.body);
-const audit = computed(() => entry.value && auditTools(entry.value, snapshots.value, imageLocks));
+const audit = computed(() => entry.value && auditTools(entry.value, snapshots.value, imageLocks, validateOrigin));
 const resultDetails = {
   verified: '已通过快照内列出的断言，覆盖范围见下方记录。',
   documented: '已记录使用方法，尚无本批执行结果。',
