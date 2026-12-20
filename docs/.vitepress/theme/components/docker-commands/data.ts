@@ -1,3 +1,5 @@
+import { validateOrigin } from '../../../../../scripts/shared-capture/capture/provenance.mjs';
+
 export interface CaptureFile extends Record<string, unknown> {
   path: string; type: string; origin: string; permissions: string; permissionsOctal: string;
   uid: number; gid: number; user: string | null; group: string | null; sizeBytes: string; sha256: string | null;
@@ -12,14 +14,14 @@ export interface DiffTransition { id: string; label: string; count: number; chun
 export interface CaptureVersion { version: string; captureId: string; manifestFile: string; manifestSha256: string; product: string; status: string; }
 export interface DisplayManifest {
   schemaVersion: number; product: { id: string; name: string; version: string };
-  capture: { id: string; status: string; execution: string; protocolVersion: 2; stages: CaptureStage[]; sourceRepository: string | null; sourceSha: string | null; sourceDirty?: boolean; toolDirty?: boolean; capturedAt: string | null; workflowUrl: string | null; base: { image: string }; recipeSha256: string; errors?: string[]; };
+  capture: { id: string; status: string; execution: 'local-wsl' | 'github-actions'; engine: { name: 'docker' | 'podman'; version: string; rootless: boolean }; toolSha: string; protocolVersion: 2; stages: CaptureStage[]; sourceRepository: string; sourceSha: string; sourceDirty: boolean; toolDirty: boolean; capturedAt: string | null; workflowUrl: string | null; base: { image: string }; recipeSha256: string; };
   catalog: string; examples: string; fileIndex: string; diffIndex: string;
   artifacts: Record<string, { sha256: string; sizeBytes: number }>;
 }
 export interface DisplayPayload { schemaVersion: number; captureId: string; [key: string]: unknown; }
 export const statusLabels: Record<string, string> = { passed: '通过', partial: '部分完成', failed: '失败', 'not-run': '未执行' };
 export const originLabels: Record<string, string> = { product: '目标软件', dependency: '依赖', system: '基础系统', unconfirmed: '未确认' };
-export const executionLabels: Record<string, string> = { 'local-wsl': '本地 WSL', 'local-linux': '本地 Linux', 'github-actions': 'GitHub Actions' };
+export const executionLabels: Record<string, string> = { 'local-wsl': '本地 WSL', 'github-actions': 'GitHub Actions' };
 
 export function captureVersions(product: string, lockValue: unknown, indexValue: unknown) {
   const lock = lockValue as CaptureVersion & { schemaVersion: number; protocolVersion: number };
@@ -28,7 +30,7 @@ export function captureVersions(product: string, lockValue: unknown, indexValue:
     throw new Error('导入锁或版本目录格式错误，请重新导入第 2 版采集包。');
   }
   const valid = (item: CaptureVersion) => item?.product === product && typeof item.version === 'string' && item.version.trim() &&
-    ['passed', 'partial', 'failed'].includes(item.status) && /^capture-[a-z0-9-]+$/.test(item.captureId) &&
+    item.status === 'passed' && /^capture-[a-z0-9-]+$/.test(item.captureId) &&
     /^[a-f0-9]{64}$/.test(item.manifestSha256) && item.manifestFile === `runs/${item.captureId}/manifest.json`;
   if (!valid(lock) || !index.versions.every(valid)) throw new Error('导入锁或版本目录包含无效的采集记录。');
   if (new Set(index.versions.map(item => item.captureId)).size !== index.versions.length) throw new Error('版本目录包含重复采集 ID。');
@@ -42,6 +44,7 @@ export function captureVersions(product: string, lockValue: unknown, indexValue:
 
 export function captureManifest(value: unknown, entry: CaptureVersion): DisplayManifest {
   const data = value as DisplayManifest;
+  validateOrigin(data?.capture);
   if (data?.schemaVersion !== 1 || data.capture?.protocolVersion !== 2 || !Array.isArray(data.capture.stages) ||
     data.capture.id !== entry.captureId || data.capture.status !== entry.status ||
     data.product?.id !== entry.product || data.product.version !== entry.version) {

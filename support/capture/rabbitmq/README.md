@@ -6,7 +6,7 @@
 
 归档来源和 SHA-256 固定在 `recipe.json`，安装先校验再编译/解压。apt 依赖先记录解析出的下载地址和 SHA-256，再下载、核验、离线安装。Erlang 默认使用两个编译进程，可设置 `BUILD_JOBS`；镜像中保留依赖证据、源包文件表和实际 apt 版本。apt 包名不是固定版本，重新解析仓库需要建立新采集批次。
 
-在本地 Linux / WSL2 执行，默认 rootless Podman，需 Compose provider（例如 podman-compose）、Node.js 22 和 Bash；也可设 `ENGINE=docker`。
+正式采集支持 WSL 中的 rootless Podman 和 GitHub Actions 的 Podman 或 Docker。WSL 需 Compose provider（例如 podman-compose）、Node.js 22 和 Bash。构建可能下载依赖，已有本地镜像和构建清单时直接设置 `BUILD_OUTPUT_DIR` 指向原构建目录，跳过两个构建步骤。
 
 ```bash
 # 从 Hello MQ 仓库根目录运行。
@@ -24,7 +24,7 @@ bash support/capture/rabbitmq/build.sh
 bash support/capture/rabbitmq/capture.sh \
   --tools "$HELLO_DOCKER_HOME" \
   --images "$BUILD_OUTPUT_DIR/images.json" \
-  --workspace "$PWD/support/capture/rabbitmq/.local/runs/rabbit-4.1.4-first"
+  --workspace "$PWD/support/capture/rabbitmq/.local/runs/rabbit-4.1.4-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
 `ERLANG_IMAGE`、`RABBITMQ_IMAGE` 可覆盖镜像标签。采集读取构建记录内的不可变镜像 ID；recipe 改动后要求重新构建。公共工具只接收阶段镜像、recipe 和输出目录，不接收 RabbitMQ 产品开关。

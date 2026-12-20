@@ -151,7 +151,21 @@ onBeforeUnmount(() => { mounted = false; request?.abort(); generation++; });
           </template>
         </template>
         <p v-if="message" class="dc-message" role="status">{{ message }}</p>
-        <details class="dc-source"><summary>采集来源与环境 <span>{{ manifest.capture.id }}</span></summary><p><code>{{ manifest.capture.base.image }}</code></p><p>执行环境：{{ executionLabels[manifest.capture.execution] }}<br />来源仓库：{{ manifest.capture.sourceRepository ?? '未记录' }}<br />来源提交{{ manifest.capture.sourceDirty ? '（基准）' : '' }}：{{ manifest.capture.sourceSha ?? '未记录' }}<template v-if="manifest.capture.sourceDirty || manifest.capture.toolDirty"><br />含未提交改动，以本批源文件哈希为准。</template><br />时间：{{ manifest.capture.capturedAt ?? '未采集' }}<br />配方 SHA-256：{{ manifest.capture.recipeSha256 }}</p><p v-for="stage in manifest.capture.stages" :key="stage.id">{{ stage.label }}：<code>{{ stage.imageId ?? '未记录镜像 ID' }}</code><template v-if="stage.parentImageId"><br />父镜像：<code>{{ stage.parentImageId }}</code></template></p><p v-if="!manifest.capture.workflowUrl">原始完整文件清单与执行记录保存在该产品的本地采集归档中；本站只读取已校验的展示包。</p><p v-if="manifest.capture.workflowUrl"><a :href="manifest.capture.workflowUrl" target="_blank" rel="noopener noreferrer">采集工作流与完整原始产物</a></p><pre v-if="manifest.capture.errors?.length">{{ pretty(manifest.capture.errors) }}</pre></details>
+        <details class="dc-source">
+          <summary>采集来源与环境 <span>{{ manifest.capture.id }}</span></summary>
+          <p>{{ executionLabels[manifest.capture.execution] }} · {{ manifest.capture.engine.name === 'podman' ? 'Podman' : 'Docker' }}
+            {{ manifest.capture.engine.version }}{{ manifest.capture.engine.rootless ? ' · Rootless' : '' }}</p>
+          <p>来源仓库 {{ manifest.capture.sourceRepository }}<br />
+            来源提交 <code>{{ manifest.capture.sourceSha }}</code><br />
+            工具提交 <code>{{ manifest.capture.toolSha }}</code><br />
+            采集时间 {{ manifest.capture.capturedAt }}<br />
+            配方 SHA-256 <code>{{ manifest.capture.recipeSha256 }}</code>
+          </p>
+          <p v-if="manifest.capture.sourceDirty || manifest.capture.toolDirty">采集时工作区含未提交改动。上述提交为基准版本，复核时请同时对照本批源文件摘要。</p>
+          <p v-for="stage in manifest.capture.stages" :key="stage.id">{{ stage.label }} <code>{{ stage.imageId }}</code><template v-if="stage.parentImageId"><br />父镜像 <code>{{ stage.parentImageId }}</code></template></p>
+          <p v-if="manifest.capture.workflowUrl"><a :href="manifest.capture.workflowUrl" target="_blank" rel="noopener noreferrer">查看 GitHub Actions 工作流</a></p>
+          <p v-else>完整文件清单与执行记录保存在产品项目的本地采集归档中。</p>
+        </details>
       </template>
     </section>
   </ClientOnly>

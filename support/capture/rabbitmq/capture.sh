@@ -36,7 +36,7 @@ NODE
 )
 mapfile -t entries <<< "$stage_lines"
 export ENGINE=${entries[0]}
-args=(--recipe "$here/recipe.json" --workspace "$workspace")
+args=(--source-root "$here/../../.." --recipe "$here/recipe.json" --workspace "$workspace")
 for entry in "${entries[@]:1}"; do args+=(--stage "$entry"); done
 if [[ -n "$site" ]]; then args+=(--site "$site"); fi
 bash "$tools/scripts/capture/run.sh" "${args[@]}"
