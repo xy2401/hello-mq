@@ -21,8 +21,9 @@ bash "$HELLO_DOCKER_HOME/support/capture/ubuntu/build.sh"
 export BUILD_OUTPUT_DIR="$PWD/support/capture/rabbitmq/.local/builds/rabbit-4.1.4-first"
 bash support/capture/rabbitmq/build.sh
 
-bash support/capture/rabbitmq/capture.sh \
-  --tools "$HELLO_DOCKER_HOME" \
+bash "$HELLO_DOCKER_HOME/scripts/capture/run.sh" \
+  --source-root "$PWD" \
+  --recipe "$PWD/support/capture/rabbitmq/recipe.json" \
   --images "$BUILD_OUTPUT_DIR/images.json" \
   --workspace "$PWD/support/capture/rabbitmq/.local/runs/rabbit-4.1.4-$(date -u +%Y%m%dT%H%M%SZ)"
 ```

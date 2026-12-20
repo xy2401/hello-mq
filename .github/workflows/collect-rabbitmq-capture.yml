@@ -64,8 +64,9 @@ jobs:
         run: bash support/capture/rabbitmq/build.sh
       - name: Capture full inventories, differences and five case groups
         run: |
-          bash support/capture/rabbitmq/capture.sh \
-            --tools "$HELLO_DOCKER_HOME" \
+          bash "$HELLO_DOCKER_HOME/scripts/capture/run.sh" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --recipe "$GITHUB_WORKSPACE/support/capture/rabbitmq/recipe.json" \
             --images "$BUILD_OUTPUT_DIR/images.json" \
             --workspace "$GITHUB_WORKSPACE/.artifacts/capture"
       - name: Prepare metadata-only upload, including failed captures
