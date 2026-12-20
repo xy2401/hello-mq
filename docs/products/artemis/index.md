@@ -62,7 +62,7 @@ flowchart LR
 
 ## 动手实验
 
-本仓库提供三个可重复实验（前两个快照尚未采集，验证输出待补）：
+前两个实验已在 WSL 中用 Rootless Podman 复核。基础实验确认了 3 条消息、3 行业务记录和队列深度归零。重试实验确认毒消息第 3 次投递后进入死信队列。详见[证据政策](/reference/evidence-policy)。
 
 - `artemis basic`（L1）：JMS send 确认 + 业务提交后才 acknowledge + 幂等落库，验证「ack 即删除、队列深度归零」。
 - `artemis retry-dlq`（L2）：毒消息按 address-setting 重投（共 3 次投递、固定 1s 间隔），耗尽后转入 `orders-dlq`。

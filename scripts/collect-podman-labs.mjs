@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
+import { isPodmanLab } from './lab-evidence.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const tools = path.resolve(process.env.HELLO_DOCKER_HOME ?? path.resolve(root, '../hello-docker'))
@@ -19,8 +20,8 @@ const hash = value => createHash('sha256').update(value).digest('hex')
 const read = file => fs.readFileSync(path.resolve(root, file), 'utf8').replaceAll('\r\n', '\n')
 const locks = parseEnv(read('.env.versions'))
 const ids = process.argv.slice(2)
-assert(ids.length && ids.every(id => /^(nats|artemis|rocketmq|pulsar)\/[a-z0-9-]+$/.test(id) &&
-  id.split('/')[1] !== 'docker' && fs.existsSync(path.join(root, 'demos', id, 'run.sh'))), 'Select product/lab')
+assert(ids.length && ids.every(id => isPodmanLab(id) &&
+  fs.existsSync(path.join(root, 'demos', id, 'run.sh'))), 'Select product/lab')
 const session = await createSession(root, 'podman')
 assert(!session.origin.sourceDirty && !session.origin.toolDirty, 'Commit the source and tools before capturing')
 console.log('Source', session.origin.sourceSha, 'tool', session.origin.toolSha)

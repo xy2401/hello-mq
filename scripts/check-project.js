@@ -11,7 +11,7 @@ import addFormats from 'ajv-formats'
 import YAML from 'yaml'
 import { createMarkdownRenderer } from 'vitepress'
 import { nav, sidebar } from '../docs/.vitepress/nav.mjs'
-import { verifyLab } from './lab-evidence.mjs'
+import { isPodmanLab, verifyLab } from './lab-evidence.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = path.join(ROOT, 'docs')
@@ -412,7 +412,7 @@ function checkScenarioStability() {
     .map(file => path.relative(demosDir, path.dirname(file)).split(path.sep).join('/'))
     .filter(id => !id.endsWith('/docker') && !replay.has(id)).sort()
   for (const id of expectedSmoke) {
-    if (fs.existsSync(path.join(demosDir, id, 'capture.json'))) {
+    if (isPodmanLab(id)) {
       try { verifyLab(ROOT, id) } catch (error) { fail(id + ': ' + error.message) }
     }
     const script = path.join(demosDir, id, 'run.sh')

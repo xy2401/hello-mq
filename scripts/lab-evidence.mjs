@@ -8,8 +8,12 @@ const hash = value => createHash('sha256').update(value).digest('hex')
 const text = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const digest = /^[0-9a-f]{64}$/
 
+export function isPodmanLab(id) {
+  return /^(nats|artemis|rocketmq|pulsar)\/(?!docker$)[a-z0-9-]+$/.test(id)
+}
+
 export function verifyLab(root, lab) {
-  assert.match(lab, /^[a-z0-9-]+\/[a-z0-9-]+$/)
+  assert(isPodmanLab(lab), 'Unknown Podman lab: ' + lab)
   const [product] = lab.split('/')
   const dir = path.join(root, 'demos', lab)
   const { recordSha256, ...record } = JSON.parse(text(path.join(dir, 'capture.json')))
