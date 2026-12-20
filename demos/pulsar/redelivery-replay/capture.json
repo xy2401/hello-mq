@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "lab": "pulsar/redelivery-replay",
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-mq",
+    "sourceSha": "2f5c3ea03aaf0e9861aa3f22e3ceda5e2f3b4284",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "capturedAt": "2026-12-20T06:08:39.513Z",
+  "durationMs": 109778,
+  "command": [
+    "bash",
+    "run.sh"
+  ],
+  "exitCode": 0,
+  "images": {
+    "PULSAR_IMAGE": {
+      "ref": "docker.io/apachepulsar/pulsar@sha256:cd5d4a64a32c0770d5d2dbb526169a70081605bbec4b59b73471b68d0a451fb4",
+      "id": "sha256:640cff9d342cbd6100b6bd7932bed0a06488b1230cbaa3bae42c709137e087f2"
+    },
+    "TEMURIN_JRE_IMAGE": {
+      "ref": "docker.io/library/eclipse-temurin@sha256:c8e00005c840f4e15a98dee36caf8b7be1e385350d63f4eb4a91e465bffa98a1",
+      "id": "sha256:57c03c98daeda437f4fdd5c4e0370718262cba5f9a07d92ebe8a2b0ae1027488"
+    }
+  },
+  "sources": {
+    ".env.versions": "0ee0c6f7236f61b7de14dcdb75f9c0684928c44890a561d0fccfe05576c23764",
+    "demos/pulsar/redelivery-replay/docker-compose.yml": "17e716c3d4f868abd9343d653e99b5e1a557b6bb537ae16e184ccb34f02c1a05",
+    "demos/pulsar/redelivery-replay/run.sh": "179085605511a648a4fcff3628b21c049de14e3e239c8ffdbe955a7bd9f3df87",
+    "demos/shared/run-common.sh": "9503320c0936f2dd82f2c9df88a2cc9f0468ffce3d4b918a7969efbe29747680",
+    "demos/pulsar/target/hello-mq-pulsar.jar": "bad5edf4b3b5b4b390ddd3d3465abd0ffd3c36c78f389ab9c72d1cf1ad13da9e",
+    "demos/shared/fixtures/order-1001.json": "5973d88a9386fa727cdb9a6444cec1e7545bed4c94730645760d56178a2713c5",
+    "demos/shared/fixtures/order-1002.json": "3be5a33522da53bf53c39913a9f5308c889b6a5f68ae75ed9a38da228defbc26",
+    "demos/shared/fixtures/order-1003.json": "216dca457dfb3d41fde88c6fa85e06ecca11846e6864c356853f9b68f51e73ce",
+    "demos/shared/fixtures/poison-message.json": "11983f6194cf036f2391605955867858e2ee8d334ade4707d0dde418822bf9e0"
+  },
+  "files": {
+    "assert.out.txt": "44771d762e0dd1b7fdd20ede28871e659d51ffe832f55a28b77536043e5f76b0",
+    "consumer-dlq.out.txt": "8b881a7f6287f2fe9e6aef4252e9d29066a4845c70acc4641dc30e5e88e29c76",
+    "consumer-replay.out.txt": "8f775808fd6c8f6e6c3ac0ff5b846f4d27cb541d0caf59012ad27a6d70477fa3",
+    "consumer.out.txt": "174ed142eb5703e3a365d84c47f45cf9ef7bcad58643f9de685735f9c22015c7",
+    "producer.out.txt": "038491c0be35b4d76762dd3073d482f137d477d7b02cfa05f3a5f4c0914a0287",
+    "setup.out.txt": "4e1c31efe739241214330fb99256523d9e14c14a92f7dfe8b449812f4d2c7fdb"
+  },
+  "services": {
+    "pulsar": {
+      "image": "PULSAR_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "setup": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-dlq": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-replay": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    }
+  },
+  "recordSha256": "6d567cf875fc20caef7d764079c4c49a63d66c9a4f9ce0e0c20b034a602efd04"
+}

@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "lab": "pulsar/subscriptions",
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-mq",
+    "sourceSha": "2f5c3ea03aaf0e9861aa3f22e3ceda5e2f3b4284",
+    "sourceDirty": false,
+    "toolSha": "846f8bfb6b427941847c520d91b03b5ecedb745d",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "capturedAt": "2026-12-20T06:10:35.767Z",
+  "durationMs": 251808,
+  "command": [
+    "bash",
+    "run.sh"
+  ],
+  "exitCode": 0,
+  "images": {
+    "PULSAR_IMAGE": {
+      "ref": "docker.io/apachepulsar/pulsar@sha256:cd5d4a64a32c0770d5d2dbb526169a70081605bbec4b59b73471b68d0a451fb4",
+      "id": "sha256:640cff9d342cbd6100b6bd7932bed0a06488b1230cbaa3bae42c709137e087f2"
+    },
+    "TEMURIN_JRE_IMAGE": {
+      "ref": "docker.io/library/eclipse-temurin@sha256:c8e00005c840f4e15a98dee36caf8b7be1e385350d63f4eb4a91e465bffa98a1",
+      "id": "sha256:57c03c98daeda437f4fdd5c4e0370718262cba5f9a07d92ebe8a2b0ae1027488"
+    }
+  },
+  "sources": {
+    ".env.versions": "0ee0c6f7236f61b7de14dcdb75f9c0684928c44890a561d0fccfe05576c23764",
+    "demos/pulsar/subscriptions/docker-compose.yml": "a0ead532f42cdc2ee2ff6ce217136f258cbb954a0c3f5a05aedfc7e6320c7b1d",
+    "demos/pulsar/subscriptions/run.sh": "5406ee8f0ba78724aa94836ca3e27edd98f26dc200588785e881a9d0ecfbb37d",
+    "demos/shared/run-common.sh": "9503320c0936f2dd82f2c9df88a2cc9f0468ffce3d4b918a7969efbe29747680",
+    "demos/pulsar/target/hello-mq-pulsar.jar": "bad5edf4b3b5b4b390ddd3d3465abd0ffd3c36c78f389ab9c72d1cf1ad13da9e",
+    "demos/shared/fixtures/order-1001.json": "5973d88a9386fa727cdb9a6444cec1e7545bed4c94730645760d56178a2713c5",
+    "demos/shared/fixtures/order-1002.json": "3be5a33522da53bf53c39913a9f5308c889b6a5f68ae75ed9a38da228defbc26",
+    "demos/shared/fixtures/order-1003.json": "216dca457dfb3d41fde88c6fa85e06ecca11846e6864c356853f9b68f51e73ce",
+    "demos/shared/fixtures/poison-message.json": "11983f6194cf036f2391605955867858e2ee8d334ade4707d0dde418822bf9e0"
+  },
+  "files": {
+    "assert.out.txt": "6f77d92c800675781b1bce99346c76cab17fdf5235d818c56a40759e34a30d00",
+    "consumer-ex-1.out.txt": "0452e00bea4bc70125cd5b330bf218af18fe7b2381d5d452594b823d83c181d2",
+    "consumer-ex-2.out.txt": "6839f592159e10dfab8cd5a4b2cc6e85e3b927c65dfd32ca3cda0c4772eee6eb",
+    "consumer-failover-primary.out.txt": "99cac6a008a385b471123146d05ce447cc5034c86807eaf14a798f520ee82bec",
+    "consumer-failover-promoted.out.txt": "78ff8cbca97f00e81442675fdeaec23b750fc492445b413d43a4fca2647afe0d",
+    "consumer-failover-replica.out.txt": "25848a1f74343357af036ddeff0f4ec4e334a47783a7f8578a6ce128a4e32fb2",
+    "consumer-keyshared-1.out.txt": "5b2b8bd1a399eb6f669a27920b82df9943cb5e31e1d7da99b5bd996784e9596c",
+    "consumer-keyshared-2.out.txt": "f9b019649245ece8a1373a307b35f388df077c8401a01f006b21d375a6911c17",
+    "consumer-shared-1.out.txt": "5f32e3d6b6859328b50890d1b8282c6458e0e13142f3663330461040f9420c73",
+    "consumer-shared-2.out.txt": "7f8c189158d4b1f5e42a0cd6b2a71bc9ddf4f3fddbe5fb907bc3e48ae5169e03",
+    "producer-exclusive.out.txt": "134d0134d1c4a68f1819aeff29d0fee51f4cc83f65234a779503d055fe8d1f5d",
+    "setup.out.txt": "a4b22a74d383dd4985433dfb06f4e0f4413f8804240db5936d0869760dd61ccf"
+  },
+  "services": {
+    "pulsar": {
+      "image": "PULSAR_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "setup": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-ex-1": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-exclusive": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-ex-2": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 1
+    },
+    "consumer-shared-1": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-shared-2": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-shared": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-failover-primary": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-failover-replica": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-failover": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-failover-promoted": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-failover-promoted": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-keyshared-1": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer-keyshared-2": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-keyshared": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    }
+  },
+  "recordSha256": "de59ecb40e4949783f90203e6adeb207c9ca44a1efa0baad3ae0003fef82aa7c"
+}
