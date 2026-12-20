@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "lab": "artemis/basic",
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-mq",
+    "sourceSha": "8ec09deb04651408f35f0c3fed31c027442fac1e",
+    "sourceDirty": false,
+    "toolSha": "1a0d4fe885d081d6e11111b50bb9453fd398dacc",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "capturedAt": "2026-12-20T05:45:10.141Z",
+  "durationMs": 51021,
+  "command": [
+    "bash",
+    "run.sh"
+  ],
+  "exitCode": 0,
+  "images": {
+    "ARTEMIS_IMAGE": {
+      "ref": "docker.io/apache/activemq-artemis@sha256:0305c26f19eda00c0506d0953cfe265600a72ac1b17f7934412120c01a595cff",
+      "id": "sha256:82e1571c6fb4ca9339de8bdeec9c67051e55435611291753b08d08ebe44f3180"
+    },
+    "TEMURIN_JRE_IMAGE": {
+      "ref": "docker.io/library/eclipse-temurin@sha256:c8e00005c840f4e15a98dee36caf8b7be1e385350d63f4eb4a91e465bffa98a1",
+      "id": "sha256:57c03c98daeda437f4fdd5c4e0370718262cba5f9a07d92ebe8a2b0ae1027488"
+    }
+  },
+  "sources": {
+    ".env.versions": "0ee0c6f7236f61b7de14dcdb75f9c0684928c44890a561d0fccfe05576c23764",
+    "demos/artemis/basic/docker-compose.yml": "4a43c1ab0344c8e2728060d9bac75e8384fe4442bea98b651023eaac38267632",
+    "demos/artemis/basic/run.sh": "df69faa34d8f7af93465823a2529d8d1c7114a780c3336ae5f79a03f0891debe",
+    "demos/shared/run-common.sh": "9503320c0936f2dd82f2c9df88a2cc9f0468ffce3d4b918a7969efbe29747680",
+    "demos/artemis/target/hello-mq-artemis.jar": "da345818113a269d46894dc7778e5a1be7c741cb97fb84f967d9349b04bd141c",
+    "demos/shared/fixtures/order-1001.json": "5973d88a9386fa727cdb9a6444cec1e7545bed4c94730645760d56178a2713c5",
+    "demos/shared/fixtures/order-1002.json": "3be5a33522da53bf53c39913a9f5308c889b6a5f68ae75ed9a38da228defbc26",
+    "demos/shared/fixtures/order-1003.json": "216dca457dfb3d41fde88c6fa85e06ecca11846e6864c356853f9b68f51e73ce",
+    "demos/shared/fixtures/poison-message.json": "11983f6194cf036f2391605955867858e2ee8d334ade4707d0dde418822bf9e0",
+    "demos/artemis/broker.xml": "ff171b21775e8e62e28194685eb4d809da7953bcced14bed5d2af891e9ac6043"
+  },
+  "files": {
+    "artemis.out.txt": "38da3c602a153f7fcf6cac8f249a81c3e4467fe7a4a099a69370f03733469f15",
+    "assert.out.txt": "e43b4643285ae2990178a33ef73dbb4f51a63bf964a3677be7d3ca305213be1d",
+    "consumer.out.txt": "ec875bdae227620655a8a05e2a3604ae01c0f22f79d8c4065005ea8d8325dc6b",
+    "inspect-db.out.txt": "0a07166cf3fc411b81bef8d3aa351c546c5eb8527491ea10f9c7e39bcfc859f5",
+    "producer.out.txt": "66ff3c14c0380b2f3e5fcd6e31bcd55f2004d1c8e1470aeda69a79336a661634",
+    "stats.out.txt": "fa36149858c9401f7fe87ff88ab8057a96272cc45b6f3e97f304e3c317926227"
+  },
+  "services": {
+    "artemis": {
+      "image": "ARTEMIS_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "producer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "inspect-db": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "stats": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    }
+  },
+  "recordSha256": "d3e8154f82d65d8639d23fb61ef540dd5ce54ea30e0cf342c26059ae7146cc58"
+}

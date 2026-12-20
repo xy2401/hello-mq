@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "lab": "nats/core-pubsub",
+  "origin": {
+    "engine": {
+      "name": "podman",
+      "version": "5.7.0",
+      "rootless": true
+    },
+    "execution": "local-wsl",
+    "sourceRepository": "https://github.com/xy2401/hello-mq",
+    "sourceSha": "8ec09deb04651408f35f0c3fed31c027442fac1e",
+    "sourceDirty": false,
+    "toolSha": "1a0d4fe885d081d6e11111b50bb9453fd398dacc",
+    "toolDirty": false,
+    "workflowUrl": null
+  },
+  "capturedAt": "2026-12-20T05:42:57.192Z",
+  "durationMs": 61323,
+  "command": [
+    "bash",
+    "run.sh"
+  ],
+  "exitCode": 0,
+  "images": {
+    "NATS_IMAGE": {
+      "ref": "docker.io/library/nats@sha256:47710a58674c152355730c69fc89d5a86369e3d6d1329cc91767650ce8e0dde6",
+      "id": "sha256:c0d44db644f5180de87cc768a529932a9420b6d4ccfbc852e6a795db73b6b5fc"
+    },
+    "TEMURIN_JRE_IMAGE": {
+      "ref": "docker.io/library/eclipse-temurin@sha256:c8e00005c840f4e15a98dee36caf8b7be1e385350d63f4eb4a91e465bffa98a1",
+      "id": "sha256:57c03c98daeda437f4fdd5c4e0370718262cba5f9a07d92ebe8a2b0ae1027488"
+    },
+    "probe": {
+      "ref": "docker.io/library/node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293",
+      "id": "sha256:11cedc39e663e7c5d5cb9cc77a461a0d2adc25537b94e6831a6108f09cb2001b"
+    }
+  },
+  "sources": {
+    ".env.versions": "0ee0c6f7236f61b7de14dcdb75f9c0684928c44890a561d0fccfe05576c23764",
+    "demos/nats/core-pubsub/docker-compose.yml": "049bb7b7cb1cdea24dc65722257cc4ecb40fc8814c1564fdb3cb7fb62514c7a7",
+    "demos/nats/core-pubsub/run.sh": "f4538bc25569fe9040efeb766505aaaa0db46c6111d065efe4342010e0cd8728",
+    "demos/shared/run-common.sh": "9503320c0936f2dd82f2c9df88a2cc9f0468ffce3d4b918a7969efbe29747680",
+    "demos/nats/target/hello-mq-nats.jar": "15b151f44796ecc37faedb8444ec607ea75a1b39f93a74979bc5d52493f394de",
+    "demos/shared/fixtures/order-1001.json": "5973d88a9386fa727cdb9a6444cec1e7545bed4c94730645760d56178a2713c5",
+    "demos/shared/fixtures/order-1002.json": "3be5a33522da53bf53c39913a9f5308c889b6a5f68ae75ed9a38da228defbc26",
+    "demos/shared/fixtures/order-1003.json": "216dca457dfb3d41fde88c6fa85e06ecca11846e6864c356853f9b68f51e73ce",
+    "demos/shared/fixtures/poison-message.json": "11983f6194cf036f2391605955867858e2ee8d334ade4707d0dde418822bf9e0"
+  },
+  "files": {
+    "assert.out.txt": "8b7f06bae9db1334c5113d02f1de74ddab38772602a89243cf1bc60dc93a7df5",
+    "consumer.out.txt": "1ad77229e0bb275915f3826b938216b26e2168c9fc70d8875ab75b9efea24c26",
+    "inspect-db.out.txt": "7244c73a86743a1c0b0181940c4ccc50dc1c0625ef41c74a87772cc92bc92aba",
+    "producer-live.out.txt": "e631eac2c871df328f3e97d6e9ecaf1475ac17fed1cf3fdef479b44cd6741bf0",
+    "producer-lost.out.txt": "3b9070f6b8a6afea8b3d0426d73a984be48ebd612dff4661d371edc7328c8024",
+    "setup.out.txt": "7937f7a6653e32c3d5535d3676e6aced3763d9442c12a0483b0f8f0a5de5cc1d"
+  },
+  "services": {
+    "nats": {
+      "image": "NATS_IMAGE",
+      "running": true,
+      "exitCode": null
+    },
+    "setup": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-lost": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "consumer": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "producer-live": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    },
+    "inspect-db": {
+      "image": "TEMURIN_JRE_IMAGE",
+      "running": false,
+      "exitCode": 0
+    }
+  },
+  "recordSha256": "016a6bfeeb7f71e348a967cd825d6b3715e33e4814a62f58ae8d5f547d4b0482"
+}
