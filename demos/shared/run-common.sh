@@ -51,6 +51,10 @@ replay_checkpoint() {
 }
 
 compose() {
+  if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then
+    node "${HELLO_DOCKER_HOME:?}/scripts/examples/service-command.mjs" "$@"
+    return
+  fi
   if command -v timeout >/dev/null 2>&1; then
     timeout --signal=TERM --kill-after=30s "${COMPOSE_TIMEOUT_SECONDS}s" \
       docker compose -p "$PROJECT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE" "$@"
@@ -63,6 +67,10 @@ compose() {
 # 状态变化或每 15 秒输出一次进度；unhealthy、容器退出或超时都会打印诊断并失败。
 wait_healthy() {
   local service="$1" limit="${2:-${HELLO_MQ_HEALTH_TIMEOUT_SECONDS:-240}}"
+  if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then
+    compose ready "$service"
+    return
+  fi
   local started deadline now elapsed next_report=0 cid state last_state=""
   case "$limit" in
     ''|*[!0-9]*) printf 'health timeout for %s must be a positive integer\n' "$service" >&2; return 2 ;;
@@ -112,6 +120,14 @@ wait_healthy() {
 # 这类镜像没有 shell、wget 或 curl，不能伪造容器内 healthcheck。
 wait_http_ready() {
   local url="$1" service="$2" limit="${3:-${HELLO_MQ_HEALTH_TIMEOUT_SECONDS:-240}}"
+  if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then
+    local timeout_at=$((SECONDS + limit))
+    while [ "$SECONDS" -lt "$timeout_at" ]; do
+      if compose http "$service" "$url"; then return 0; fi
+      sleep 1
+    done
+    return 1
+  fi
   local started now elapsed next_report=0
   case "$limit" in
     ''|*[!0-9]*) printf 'HTTP readiness timeout for %s must be a positive integer\n' "$service" >&2; return 2 ;;
@@ -223,6 +239,8 @@ capture_failure_diagnostics() {
 on_exit() {
   local status=$?
   trap - EXIT
+  # The WSL collector owns a private group and handles diagnostics and cleanup.
+  if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then exit "$status"; fi
   set +e
   if [ "$status" -ne 0 ]; then
     capture_failure_diagnostics "$status"
@@ -237,6 +255,10 @@ ensure_jar() {
   local product="$1"
   local jar="$LAB_DIR/../target/hello-mq-${product}.jar"
   if [ ! -f "$jar" ]; then
+    if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then
+      printf 'Missing prebuilt JAR: %s\n' "$jar" >&2
+      return 1
+    fi
     mvn -B -f "$LAB_DIR/../../pom.xml" package -DskipTests -pl "$product" -am
   fi
 }
@@ -284,6 +306,10 @@ field_log() {
 
 service_exit_code() {
   local cid
+  if [ -n "${HELLO_CAPTURE_STACK:-}" ]; then
+    compose exit "$1"
+    return
+  fi
   # --all：compose v2 的 ps 默认只列运行中容器，一次性服务已退出必须带 --all 才能取到 ID
   cid="$(compose ps -q --all "$1" | tail -n 1)"
   docker inspect -f '{{.State.ExitCode}}' "$cid"
